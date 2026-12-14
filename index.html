@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Truco Matemático</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: mesa de truco em feltro verde, painéis laterais no desktop e faixa de informações no celular.
+   Cores: verde feltro, creme, dourado (ação principal) e vermelho (truco). Tipografia: Inter. */
+:root{
+  color-scheme:dark;
+  --felt1:#2a7a58; --felt2:#1c5c43; --felt3:#134131; --mid:#1f6a4b;
+  --cream:#fff4d6; --gold:#f2b632; --goldink:#2b2000; --red:#d9412e;
+  --paper:#fffdf6; --ink:#1d2b24; --mute:#cfe5d9; --panel:rgba(0,0,0,.28);
+  --line:rgba(255,244,214,.5); --good:#2e9e62; --bad:#d9412e; --softgreen:#e5f3ec;
+  --cw:clamp(50px,8.2vw,76px);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--felt3);color:var(--cream);font-family:Inter,'Segoe UI','Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+.app{position:relative;height:100%;width:100%}
+.screen{position:absolute;inset:0;overflow:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.menu{background:linear-gradient(160deg,#134131 0%,#1f6a4b 100%)}
+.felt{background:radial-gradient(ellipse at 50% 45%,var(--felt1) 0%,var(--felt2) 55%,var(--felt3) 100%);padding:0}
+.wrap{max-width:980px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:20px;justify-content:center}
+h1,h2,h3,p{margin:0}
+.h1{font-size:clamp(38px,8vw,60px);font-weight:800;line-height:1.02;color:var(--cream);text-wrap:balance}
+.h2{font-size:clamp(26px,4.5vw,32px);font-weight:800;color:var(--cream)}
+.sub{font-size:clamp(14px,2.2vw,17px);color:var(--mute)}
+.lab{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute);font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;font-weight:700;font-size:clamp(16px,2.4vw,20px);min-height:54px;padding:8px 18px;box-shadow:0 3px 0 rgba(0,0,0,.25);transition:transform .08s,filter .15s;text-align:center}
+.btn:not(:disabled):hover{filter:brightness(1.07)}
+.btn:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.btn.p{background:var(--gold);color:var(--goldink)}
+.btn.s{background:var(--cream);color:var(--felt3)}
+.btn.g{background:rgba(255,255,255,.14);color:var(--cream);border:2px solid var(--line);box-shadow:none}
+.btn.r{background:var(--red);color:#fff}
+.btn:disabled{opacity:.45;filter:grayscale(.3)}
+.panel{background:var(--panel);border-radius:14px;padding:14px 16px;color:var(--cream)}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{padding:8px 16px;border-radius:22px;font-weight:700;font-size:15px;border:2px solid var(--line);color:var(--cream);background:transparent}
+.pill[aria-checked="true"]{background:var(--gold);color:var(--goldink);border-color:var(--gold)}
+.field{background:var(--cream);color:var(--felt3);border:0;border-radius:10px;padding:11px 14px;font:600 18px Inter,sans-serif;width:100%;max-width:320px}
+.field::placeholder{color:#5b7a6b}
+.row{display:flex;flex-wrap:wrap;gap:20px}
+.col{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:12px}
+
+/* menu */
+.menu-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+.menu-btns{display:flex;flex-direction:column;gap:10px;max-width:360px;margin-top:18px}
+.fan{position:relative;height:150px;margin-bottom:24px}
+.fan .card{position:absolute;top:10px}
+@media (max-width:720px){.menu-grid{grid-template-columns:1fr}.fan{display:none}}
+
+/* cartas */
+.card{width:var(--cw);aspect-ratio:72/104;border-radius:9px;background:var(--paper);border:1px solid #c9c2ac;box-shadow:0 3px 6px rgba(0,0,0,.35);position:relative;font-weight:800;container-type:inline-size;flex:none;display:block;transition:transform .12s}
+.card .rk{position:absolute;left:11%;top:6%;font-size:30cqw;line-height:1}
+.card .st{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:58cqw;line-height:1}
+.card.red{color:#c0261b}.card.blk{color:#1b1b1b}
+.card.back{background:repeating-linear-gradient(45deg,#8a1f1f 0 8px,#a62b2b 8px 16px);border:3px solid var(--paper)}
+.card.man{border:3px solid var(--gold)}
+.card .badge{position:absolute;left:50%;transform:translateX(-50%);top:-13px;background:var(--gold);color:var(--goldink);font-size:11px;padding:2px 8px;border-radius:10px;white-space:nowrap;font-weight:700}
+button.card:not(:disabled):hover,button.card:not(:disabled):focus-visible{transform:translateY(-10px)}
+.card.pop{animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.7) translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+.slot{width:var(--cw);aspect-ratio:72/104;border-radius:9px;border:2px dashed rgba(255,244,214,.3)}
+
+/* mesa */
+#board{height:100%;display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr) minmax(170px,230px);grid-template-rows:auto 1fr auto;
+  grid-template-areas:"top top top" "score center vira" "value center actions"}
+.topbar{grid-area:top;height:52px;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:space-between;padding:0 max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px));font-weight:700;font-size:15px;gap:12px}
+.topbar .ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.topbar button{padding:6px 14px;border-radius:8px;border:2px solid var(--line);font-weight:700;font-size:14px}
+.score{grid-area:score;align-self:start;margin:16px 0 0 max(16px,env(safe-area-inset-left,0px))}
+.vira{grid-area:vira;align-self:start;margin:16px max(16px,env(safe-area-inset-right,0px)) 0 0}
+.value{grid-area:value;align-self:end;margin:0 0 16px max(16px,env(safe-area-inset-left,0px))}
+.actions{grid-area:actions;align-self:end;margin:0 max(16px,env(safe-area-inset-right,0px)) 16px 0;display:flex;flex-direction:column;gap:6px}
+.actions .hint{font-size:13px;color:var(--mute);text-align:center;min-height:34px}
+.center{grid-area:center;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 8px;gap:8px;min-height:0}
+.hand{display:flex;gap:calc(var(--cw)*.3);justify-content:center;padding-top:16px}
+.table{display:flex;gap:calc(var(--cw)*.5);align-items:flex-start;justify-content:center}
+.tslot{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.status{font-size:15px;color:var(--cream);text-align:center;min-height:22px;font-weight:600}
+.pts{font-size:26px;font-weight:800;line-height:1.1}
+.srow{display:flex;justify-content:space-between;font-size:20px;font-weight:700;margin-top:6px;gap:12px}
+.srow span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dots{display:flex;gap:10px;font-size:20px;margin-top:2px}
+.dots .w{color:var(--gold)}.dots .l{color:#ff8b78}.dots .t{color:var(--mute)}
+.vira .card{position:relative;--cw:56px}
+.vrow{display:flex;gap:12px;align-items:center;margin-top:8px}
+.vrow .mr{font-size:14px;line-height:1.3}
+.vrow .mr b{display:block;font-size:30px;color:var(--gold)}
+.vira .zap{font-size:12px;color:var(--mute);margin-top:8px;line-height:1.35}
+.bigbtn{min-height:62px;font-size:clamp(20px,3vw,26px);letter-spacing:.5px}
+@media (max-width:760px){
+  #board{grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto auto 1fr auto;grid-template-areas:"top top top" "score vira value" "center center center" "actions actions actions"}
+  .score,.vira,.value{margin:10px 0 0;align-self:stretch;padding:10px 12px}
+  .score{margin-left:max(10px,env(safe-area-inset-left,0px))}
+  .value{margin-right:max(10px,env(safe-area-inset-right,0px))}
+  .vira{margin:10px 8px 0}
+  .vira .zap{display:none}
+  .vira .card{--cw:40px}
+  .vrow{margin-top:4px;gap:8px}.vrow .mr b{font-size:22px}
+  .srow{font-size:16px;margin-top:2px}
+  .score .lab{display:none}.score .meta{display:none}
+  .dots{font-size:15px}
+  .pts{font-size:20px}
+  .actions{flex-direction:row;flex-wrap:wrap;margin:0 max(10px,env(safe-area-inset-right,0px)) 12px max(10px,env(safe-area-inset-left,0px));align-items:stretch}
+  .actions .bigbtn{flex:2 1 150px;min-height:54px}
+  .actions .btn.g{flex:1 1 90px;min-height:54px}
+  .actions .hint{flex:1 0 100%;order:3;min-height:0}
+  .center{padding:8px 4px}
+  :root{--cw:clamp(54px,17vw,76px)}
+}
+@media (max-height:520px) and (min-width:761px){
+  :root{--cw:56px}
+  .score,.vira{margin-top:8px}.value,.actions{margin-bottom:8px}
+  .vira .zap{display:none}
+  .center{padding:6px}
+}
+
+/* sobreposições */
+.ov{position:absolute;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20;overflow:auto}
+.ov.light{background:rgba(0,0,0,.35)}
+.ov.solid{background:#0e3326}
+.modal{width:min(700px,100%);background:var(--paper);color:var(--ink);border-radius:18px;padding:clamp(16px,3vw,30px) clamp(16px,4vw,36px);box-shadow:0 12px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:14px;max-height:100%;overflow:auto}
+.modal.dark{background:#17503b;color:var(--cream);width:min(520px,100%)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.mtitle{font-size:clamp(16px,2.6vw,19px);font-weight:800;color:var(--red)}
+.tag{font-size:14px;font-weight:700;background:var(--softgreen);color:#17503b;padding:4px 12px;border-radius:14px;white-space:nowrap}
+.timer{display:flex;align-items:center;gap:12px}
+.timer .tr{flex:1;height:12px;background:#e6e1cf;border-radius:6px;overflow:hidden}
+.timer .tf{height:100%;background:var(--gold);border-radius:6px;width:100%}
+.timer .tf.low{background:var(--red)}
+.timer b{font-size:18px;min-width:44px;text-align:right}
+.qtext{font-size:clamp(24px,4.6vw,34px);font-weight:800;text-align:center;line-height:1.2;padding:8px 0;text-wrap:balance}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.opts{grid-template-columns:1fr}}
+.opt{border:2px solid #17503b;border-radius:12px;padding:12px 16px;font-size:clamp(18px,3.4vw,22px);font-weight:700;color:#17503b;background:#fff;display:flex;gap:12px;align-items:center;text-align:left}
+.opt b{display:inline-flex;flex:none;width:32px;height:32px;border-radius:50%;background:#17503b;color:#fff;align-items:center;justify-content:center;font-size:16px}
+.opt:not(:disabled):hover{background:#eef7f1}
+.opt.ok{background:var(--good);border-color:var(--good);color:#fff}.opt.ok b{background:#fff;color:var(--good)}
+.opt.no{background:#fbe3df;border-color:var(--bad);color:#8e2417}.opt.no b{background:var(--bad)}
+.foot{text-align:center;font-size:14px;color:#5b6b63}
+.fb{text-align:center;font-size:20px;font-weight:800;color:var(--good);min-height:26px}
+.sol{background:#f3efe0;border-radius:14px;padding:16px 20px}
+.sol .lab{color:#17503b;font-weight:800}
+.sol ol{margin:8px 0 0;padding-left:22px;font-size:clamp(17px,3vw,22px);font-weight:700;line-height:1.55}
+.sol .dica{font-size:15px;color:#5b6b63;margin-top:8px}
+.mbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.mbtns .btn{min-width:160px}
+.modal .btn.g{color:#17503b;border-color:#17503b}
+.modal.dark .btn.g{color:var(--cream);border-color:var(--line)}
+.stack{display:flex;flex-direction:column;gap:10px}
+.banner{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:30;background:rgba(10,30,22,.92);color:var(--cream);border:2px solid var(--gold);padding:14px 26px;border-radius:16px;font-size:clamp(18px,3.4vw,26px);font-weight:800;text-align:center;max-width:min(90vw,560px);pointer-events:none;animation:pop .2s ease-out}
+
+/* telas de texto */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.steps{grid-template-columns:1fr 1fr}}
+@media (max-width:480px){.steps{grid-template-columns:1fr}}
+.step{background:var(--panel);border-radius:14px;padding:16px 18px}
+.step .n{width:38px;height:38px;border-radius:50%;background:var(--gold);color:var(--goldink);font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.step h3{font-size:18px;margin-bottom:6px}.step p{font-size:15px;line-height:1.45;color:#e4f1ea}
+.order{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.chip{background:rgba(255,255,255,.12);border-radius:8px;padding:4px 10px;font-weight:700;font-size:15px}
+.chip.m{background:var(--gold);color:var(--goldink)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.stats{grid-template-columns:1fr 1fr}}
+.stat .v{font-size:clamp(26px,5vw,36px);font-weight:800;line-height:1.1}
+.stat .l{font-size:14px;color:var(--mute);margin-top:2px}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(90px,150px) 1fr 70px;gap:12px;align-items:center;font-size:16px}
+.bar .tr{height:24px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden}
+.bar .fl{height:100%;background:var(--gold);border-radius:6px}
+.bar small{color:var(--mute);font-size:12px}
+details.rev{background:var(--panel);border-radius:12px;padding:10px 14px}
+details.rev summary{cursor:pointer;font-weight:700;font-size:15px}
+details.rev .st2{margin:8px 0 0;padding-left:20px;font-size:15px;line-height:1.5;color:#e4f1ea}
+.endgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:640px){.endgrid{grid-template-columns:1fr}}
+.center-t{text-align:center}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btns .btn{flex:1 1 180px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+
+<div class="app" id="app">
+  <!-- Tela 1: Menu inicial -->
+  <section class="screen menu" id="scr-menu" aria-labelledby="menu-h">
+    <div class="wrap">
+      <div class="menu-grid">
+        <div>
+          <h1 class="h1" id="menu-h">Truco<br>Matemático</h1>
+          <p class="sub" style="margin-top:12px">Jogue truco e treine matemática do 6º ao 9º ano</p>
+          <div class="menu-btns">
+            <button class="btn p" data-go="config" id="b-play">▶&nbsp; Jogar</button>
+            <button class="btn s" data-go="how" id="b-how">Como jogar</button>
+            <button class="btn s" data-go="stats" id="b-stats">Meu desempenho</button>
+          </div>
+        </div>
+        <div>
+          <div class="fan" aria-hidden="true">
+            <div class="card red" style="left:8%;transform:rotate(-14deg)"><span class="rk">A</span><span class="st">♥</span></div>
+            <div class="card blk" style="left:30%;top:0;transform:rotate(-2deg)"><span class="rk">3</span><span class="st">♠</span></div>
+            <div class="card red" style="left:52%;transform:rotate(12deg)"><span class="rk">7</span><span class="st">♦</span></div>
+          </div>
+          <div class="panel" style="padding:18px 20px;max-width:340px">
+            <div class="lab">Você sabia?</div>
+            <p style="font-size:18px;margin-top:8px;line-height:1.4">Para pedir truco, é preciso acertar uma pergunta de matemática.</p>
+          </div>
+        </div>
+      </div>
+      <p class="sub" style="font-size:13px">Versão 1.0 · Jogo educativo · sem cadastro</p>
+    </div>
+  </section>
+
+  <!-- Tela 2: Nova partida -->
+  <section class="screen menu" id="scr-config" aria-labelledby="cfg-h" hidden>
+    <div class="wrap">
+      <div><h2 class="h2" id="cfg-h">Nova partida</h2><p class="sub" style="margin-top:4px">Escolha como quer jogar</p></div>
+      <div class="row">
+        <div class="col">
+          <div class="stack"><div class="lab" id="l-mode">Modo de jogo</div>
+            <div class="pills" role="radiogroup" aria-labelledby="l-mode" id="g-mode">
+              <button class="pill" role="radio" data-v="cpu">Contra o computador</button>
+              <button class="pill" role="radio" data-v="duo">2 jogadores no mesmo aparelho</button>
+            </div></div>
+          <div class="stack"><div class="lab" id="l-year">Ano escolar das perguntas</div>
+            <div class="pills" role="radiogroup" aria-labelledby="l-year" id="g-year">
+              <button class="pill" role="radio" data-v="6">6º ano</button><button class="pill" role="radio" data-v="7">7º ano</button>
+              <button class="pill" role="radio" data-v="8">8º ano</button><button class="pill" role="radio" data-v="9">9º ano</button>
+            </div></div>
+          <div class="stack" id="box-level"><div class="lab" id="l-level">Nível do computador</div>
+            <div class="pills" role="radiogroup" aria-labelledby="l-level" id="g-level">
+              <button class="pill" role="radio" data-v="facil">Fácil</button><button class="pill" role="radio" data-v="medio">Médio</button><button class="pill" role="radio" data-v="dificil">Difícil</button>
+            </div></div>
+          <div class="stack"><label class="lab" for="n1" id="l-n1">Apelido (opcional)</label>
+            <input class="field" id="n1" maxlength="14" placeholder="Jogador 1" autocomplete="off">
+            <input class="field" id="n2" maxlength="14" placeholder="Jogador 2" autocomplete="off" aria-label="Apelido do jogador 2" hidden></div>
+        </div>
+        <div class="col">
+          <div class="panel" style="padding:20px 22px"><div class="lab">Resumo</div><div id="cfg-sum" style="font-size:19px;line-height:1.7;margin-top:8px"></div></div>
+          <button class="btn p" id="b-start">Começar partida</button>
+          <button class="btn g" data-go="menu">← Voltar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tela 3: Como jogar -->
+  <section class="screen menu" id="scr-how" aria-labelledby="how-h" hidden>
+    <div class="wrap">
+      <div><h2 class="h2" id="how-h">Como jogar</h2><p class="sub" style="margin-top:4px">Quatro passos para entender a partida</p></div>
+      <div class="steps">
+        <div class="step"><div class="n">1</div><h3>Objetivo</h3><p>Seja o primeiro a chegar a 12 pontos. Cada mão tem 3 cartas e até 3 vazas.</p></div>
+        <div class="step"><div class="n">2</div><h3>As cartas</h3><p>Ganha a vaza a carta mais forte. A manilha é a carta seguinte à carta virada (o vira).</p></div>
+        <div class="step"><div class="n">3</div><h3>Pedir truco</h3><p>Antes de pedir truco, responda a uma pergunta. Acertou? A mão passa a valer 3 pontos (depois 6, 9 e 12).</p></div>
+        <div class="step"><div class="n">4</div><h3>Errou?</h3><p>A aposta não sobe e a mão continua valendo o mesmo. Você vê a resolução e aprende.</p></div>
+      </div>
+      <div class="panel">
+        <div class="lab">Força das cartas, da mais fraca para a mais forte</div>
+        <div class="order" aria-label="4, 5, 6, 7, Dama, Valete, Rei, Ás, 2, 3, depois as manilhas"><span class="chip">4</span><span class="chip">5</span><span class="chip">6</span><span class="chip">7</span><span class="chip">Q</span><span class="chip">J</span><span class="chip">K</span><span class="chip">A</span><span class="chip">2</span><span class="chip">3</span><span aria-hidden="true">→</span><span class="chip m">♦</span><span class="chip m">♠</span><span class="chip m">♥</span><span class="chip m">♣ zap</span></div>
+        <p class="sub" style="font-size:14px;margin-top:10px">Se a carta virada é o 5, a manilha é o 6. Entre as manilhas, ouros &lt; espadas &lt; copas &lt; paus. Empate na vaza: quem ganhar a outra vaza leva a mão.</p>
+      </div>
+      <div class="btns"><button class="btn g" data-go="menu">← Voltar</button><button class="btn p" data-go="config">Entendi!</button></div>
+    </div>
+  </section>
+
+  <!-- Tela 4: Mesa de jogo -->
+  <section class="screen felt" id="scr-game" aria-label="Mesa de jogo" hidden><div id="board"></div></section>
+
+  <!-- Tela 7: Fim de partida -->
+  <section class="screen menu" id="scr-end" aria-live="polite" hidden></section>
+
+  <!-- Tela 8: Meu desempenho -->
+  <section class="screen menu" id="scr-stats" aria-labelledby="st-h" hidden></section>
+
+  <div class="ov" id="ov" role="dialog" aria-modal="true" hidden></div>
+  <div class="banner" id="banner" role="status" hidden></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ====================================================================
+   BANCO DE QUESTÕES (160 questões: 40 por ano, com resolução passo a passo)
+   ==================================================================== */
+var BANK = [{"id":"6-01","ano":6,"assunto":"Operações","texto":"Quanto é 7 × 8?","opcoes":["63","48","56","15"],"correta":2,"passos":["7 × 8 = 56"],"dica":"Use a tabuada ou some o número várias vezes."},{"id":"6-02","ano":6,"assunto":"Operações","texto":"Quanto é 9 × 6?","opcoes":["15","63","48","54"],"correta":3,"passos":["9 × 6 = 54"],"dica":"Use a tabuada ou some o número várias vezes."},{"id":"6-03","ano":6,"assunto":"Operações","texto":"Quanto é 12 × 5?","opcoes":["72","60","55","17"],"correta":1,"passos":["12 × 5 = 60"],"dica":"Use a tabuada ou some o número várias vezes."},{"id":"6-04","ano":6,"assunto":"Operações","texto":"Ana tinha R$ 45 e gastou R$ 18. Quanto sobrou?","opcoes":["R$ 63","R$ 17","R$ 37","R$ 27"],"correta":3,"passos":["Sobrou o que tinha menos o que gastou: 45 − 18 = 27"],"dica":"Quem gasta, diminui: use a subtração."},{"id":"6-05","ano":6,"assunto":"Operações","texto":"Ana tinha R$ 82 e gastou R$ 37. Quanto sobrou?","opcoes":["R$ 35","R$ 55","R$ 119","R$ 45"],"correta":3,"passos":["Sobrou o que tinha menos o que gastou: 82 − 37 = 45"],"dica":"Quem gasta, diminui: use a subtração."},{"id":"6-06","ano":6,"assunto":"Operações","texto":"Quanto é 72 ÷ 9?","opcoes":["9","17","7","8"],"correta":3,"passos":["9 × 8 = 72, então 72 ÷ 9 = 8"],"dica":"Pergunte: que número vezes o divisor dá o dividendo?"},{"id":"6-07","ano":6,"assunto":"Operações","texto":"Quanto é 42 ÷ 6?","opcoes":["7","13","8","6"],"correta":0,"passos":["6 × 7 = 42, então 42 ÷ 6 = 7"],"dica":"Pergunte: que número vezes o divisor dá o dividendo?"},{"id":"6-08","ano":6,"assunto":"Operações","texto":"Uma caixa tem 12 lápis. Quantos lápis há em 6 caixas?","opcoes":["18","60","72","84"],"correta":2,"passos":["6 caixas com 12 lápis cada: 12 × 6 = 72"],"dica":"Grupos iguais pedem multiplicação."},{"id":"6-09","ano":6,"assunto":"Operações","texto":"Uma caixa tem 8 lápis. Quantos lápis há em 7 caixas?","opcoes":["48","15","56","64"],"correta":2,"passos":["7 caixas com 8 lápis cada: 8 × 7 = 56"],"dica":"Grupos iguais pedem multiplicação."},{"id":"6-10","ano":6,"assunto":"Operações","texto":"Uma caixa tem 15 lápis. Quantos lápis há em 4 caixas?","opcoes":["75","45","60","19"],"correta":2,"passos":["4 caixas com 15 lápis cada: 15 × 4 = 60"],"dica":"Grupos iguais pedem multiplicação."},{"id":"6-11","ano":6,"assunto":"Expressões","texto":"Calcule: 8 + 3 × 4","opcoes":["28","44","15","20"],"correta":3,"passos":["Primeiro a multiplicação: 3 × 4 = 12","Depois a soma: 8 + 12 = 20"],"dica":"A multiplicação vem antes da adição."},{"id":"6-12","ano":6,"assunto":"Expressões","texto":"Calcule: 5 + 6 × 2","opcoes":["17","13","22","32"],"correta":0,"passos":["Primeiro a multiplicação: 6 × 2 = 12","Depois a soma: 5 + 12 = 17"],"dica":"A multiplicação vem antes da adição."},{"id":"6-13","ano":6,"assunto":"Expressões","texto":"Calcule: (7 + 5) × 3","opcoes":["15","36","22","39"],"correta":1,"passos":["Primeiro o parêntese: 7 + 5 = 12","Depois a multiplicação: 12 × 3 = 36"],"dica":"O que está entre parênteses é resolvido primeiro."},{"id":"6-14","ano":6,"assunto":"Expressões","texto":"Calcule: (4 + 8) × 2","opcoes":["24","26","20","14"],"correta":0,"passos":["Primeiro o parêntese: 4 + 8 = 12","Depois a multiplicação: 12 × 2 = 24"],"dica":"O que está entre parênteses é resolvido primeiro."},{"id":"6-15","ano":6,"assunto":"Expressões","texto":"Calcule: 20 − 6 ÷ 2","opcoes":["12","8","17","7"],"correta":2,"passos":["Primeiro a divisão: 6 ÷ 2 = 3","Depois a subtração: 20 − 3 = 17"],"dica":"A divisão vem antes da subtração."},{"id":"6-16","ano":6,"assunto":"Expressões","texto":"Calcule: 30 − 12 ÷ 4","opcoes":["14","27","5","42"],"correta":1,"passos":["Primeiro a divisão: 12 ÷ 4 = 3","Depois a subtração: 30 − 3 = 27"],"dica":"A divisão vem antes da subtração."},{"id":"6-17","ano":6,"assunto":"Expressões","texto":"Calcule: 5 × (9 − 4) + 3","opcoes":["22","44","28","10"],"correta":2,"passos":["Parêntese: 9 − 4 = 5","Multiplicação: 5 × 5 = 25","Soma: 25 + 3 = 28"],"dica":"Ordem: parênteses, multiplicação e divisão, depois soma e subtração."},{"id":"6-18","ano":6,"assunto":"Expressões","texto":"Calcule: 6 × (10 − 7) + 4","opcoes":["22","57","−6","14"],"correta":0,"passos":["Parêntese: 10 − 7 = 3","Multiplicação: 6 × 3 = 18","Soma: 18 + 4 = 22"],"dica":"Ordem: parênteses, multiplicação e divisão, depois soma e subtração."},{"id":"6-19","ano":6,"assunto":"Múltiplos e divisores","texto":"Qual é o MMC de 4 e 6?","opcoes":["10","8","12","24"],"correta":2,"passos":["Múltiplos de 4: 4, 8, 12","Múltiplos de 6: 6, 12","O primeiro número que aparece nas duas listas é 12"],"dica":"O MMC é o menor múltiplo comum diferente de zero."},{"id":"6-20","ano":6,"assunto":"Múltiplos e divisores","texto":"Qual é o MMC de 6 e 9?","opcoes":["54","18","15","36"],"correta":1,"passos":["Múltiplos de 6: 6, 12, 18","Múltiplos de 9: 9, 18","O primeiro número que aparece nas duas listas é 18"],"dica":"O MMC é o menor múltiplo comum diferente de zero."},{"id":"6-21","ano":6,"assunto":"Múltiplos e divisores","texto":"Qual é o MMC de 8 e 12?","opcoes":["96","24","20","48"],"correta":1,"passos":["Múltiplos de 8: 8, 16, 24","Múltiplos de 12: 12, 24","O primeiro número que aparece nas duas listas é 24"],"dica":"O MMC é o menor múltiplo comum diferente de zero."},{"id":"6-22","ano":6,"assunto":"Múltiplos e divisores","texto":"Qual é o MDC de 12 e 18?","opcoes":["8","6","7","12"],"correta":1,"passos":["Divisores de 12: 1, 2, 3, 4, 6, 12","Divisores de 18: 1, 2, 3, 6, 9, 18","O maior divisor comum é 6"],"dica":"O MDC é o maior divisor comum aos dois números."},{"id":"6-23","ano":6,"assunto":"Múltiplos e divisores","texto":"Qual é o MDC de 20 e 30?","opcoes":["20","10","12","11"],"correta":1,"passos":["Divisores de 20: 1, 2, 4, 5, 10, 20","Divisores de 30: 1, 2, 3, 5, 6, 10, 15, 30","O maior divisor comum é 10"],"dica":"O MDC é o maior divisor comum aos dois números."},{"id":"6-24","ano":6,"assunto":"Múltiplos e divisores","texto":"Quantos divisores positivos tem o número 12?","opcoes":["8","7","6","5"],"correta":2,"passos":["Divisores de 12: 1, 2, 3, 4, 6, 12","São 6 divisores"],"dica":"Liste todos os números que dividem sem deixar resto."},{"id":"6-25","ano":6,"assunto":"Múltiplos e divisores","texto":"Quantos divisores positivos tem o número 15?","opcoes":["4","5","6","3"],"correta":0,"passos":["Divisores de 15: 1, 3, 5, 15","São 4 divisores"],"dica":"Liste todos os números que dividem sem deixar resto."},{"id":"6-26","ano":6,"assunto":"Múltiplos e divisores","texto":"Qual é o menor múltiplo de 7 maior que 30?","opcoes":["42","28","35","31"],"correta":2,"passos":["7 × 4 = 28, que ainda não passa de 30","7 × 5 = 35, que é maior que 30"],"dica":"Vá pulando de múltiplo em múltiplo até passar do número."},{"id":"6-27","ano":6,"assunto":"Decimais","texto":"Quanto é 3,5 + 2,75?","opcoes":["7,25","6,25","6,35","5,25"],"correta":1,"passos":["Alinhe as vírgulas: 3,5 + 2,75 = 6,25"],"dica":"Alinhe as vírgulas antes de somar."},{"id":"6-28","ano":6,"assunto":"Decimais","texto":"Quanto é 4,18 + 1,92?","opcoes":["5,1","6,2","7,1","6,1"],"correta":3,"passos":["Alinhe as vírgulas: 4,18 + 1,92 = 6,1"],"dica":"Alinhe as vírgulas antes de somar."},{"id":"6-29","ano":6,"assunto":"Decimais","texto":"Quanto é 10 − 4,3?","opcoes":["6,7","4,7","14,3","5,7"],"correta":3,"passos":["Alinhe as vírgulas: 10 − 4,3 = 5,7"],"dica":"Alinhe as vírgulas antes de subtrair."},{"id":"6-30","ano":6,"assunto":"Decimais","texto":"Quanto é 9 − 2,75?","opcoes":["5,25","7,25","6,25","11,75"],"correta":2,"passos":["Alinhe as vírgulas: 9 − 2,75 = 6,25"],"dica":"Alinhe as vírgulas antes de subtrair."},{"id":"6-31","ano":6,"assunto":"Decimais","texto":"Quanto é 2,5 × 4?","opcoes":["11","100","10","1"],"correta":2,"passos":["2,5 × 4 = 10"],"dica":"Multiplique como se não houvesse vírgula e depois coloque a vírgula."},{"id":"6-32","ano":6,"assunto":"Decimais","texto":"Quanto é 1,25 × 8?","opcoes":["100","1","10","11"],"correta":2,"passos":["1,25 × 8 = 10"],"dica":"Multiplique como se não houvesse vírgula e depois coloque a vírgula."},{"id":"6-33","ano":6,"assunto":"Decimais","texto":"Quanto é 7,2 ÷ 3?","opcoes":["0,24","2,7","2,4","2,1"],"correta":2,"passos":["7,2 ÷ 3 = 2,4, porque 3 × 2,4 = 7,2"],"dica":"Confira multiplicando o resultado pelo divisor."},{"id":"6-34","ano":6,"assunto":"Geometria","texto":"Um retângulo tem 8 cm de comprimento e 5 cm de largura. Qual é o perímetro?","opcoes":["26 cm","13 cm","40 cm","21 cm"],"correta":0,"passos":["Perímetro é a soma de todos os lados: 8 + 5 + 8 + 5 = 26 cm"],"dica":"Perímetro é a medida do contorno."},{"id":"6-35","ano":6,"assunto":"Geometria","texto":"Um retângulo tem 12 cm de comprimento e 7 cm de largura. Qual é o perímetro?","opcoes":["31 cm","38 cm","84 cm","19 cm"],"correta":1,"passos":["Perímetro é a soma de todos os lados: 12 + 7 + 12 + 7 = 38 cm"],"dica":"Perímetro é a medida do contorno."},{"id":"6-36","ano":6,"assunto":"Geometria","texto":"Um retângulo tem 9 m de comprimento e 4 m de largura. Qual é a área?","opcoes":["36 m²","45 m²","26 m²","13 m²"],"correta":0,"passos":["Área do retângulo = comprimento × largura = 9 × 4 = 36 m²"],"dica":"Área é a medida da superfície: multiplique os lados."},{"id":"6-37","ano":6,"assunto":"Geometria","texto":"Um retângulo tem 11 m de comprimento e 6 m de largura. Qual é a área?","opcoes":["66 m²","17 m²","77 m²","34 m²"],"correta":0,"passos":["Área do retângulo = comprimento × largura = 11 × 6 = 66 m²"],"dica":"Área é a medida da superfície: multiplique os lados."},{"id":"6-38","ano":6,"assunto":"Geometria","texto":"Qual é o perímetro de um quadrado de lado 6 cm?","opcoes":["24 cm","18 cm","12 cm","36 cm"],"correta":0,"passos":["O quadrado tem 4 lados iguais: 4 × 6 = 24 cm"],"dica":"Quatro lados iguais."},{"id":"6-39","ano":6,"assunto":"Geometria","texto":"Qual é a área de um quadrado de lado 7 cm?","opcoes":["28 cm²","49 cm²","14 cm²","42 cm²"],"correta":1,"passos":["Área = lado × lado = 7 × 7 = 49 cm²"],"dica":"Multiplique o lado por ele mesmo."},{"id":"6-40","ano":6,"assunto":"Geometria","texto":"Um triângulo tem base de 10 cm e altura de 6 cm. Qual é a área?","opcoes":["32 cm²","60 cm²","16 cm²","30 cm²"],"correta":3,"passos":["Área do triângulo = (base × altura) ÷ 2","(10 × 6) ÷ 2 = 60 ÷ 2 = 30 cm²"],"dica":"A área do triângulo é metade da área do retângulo."},{"id":"7-01","ano":7,"assunto":"Frações","texto":"Quanto é 3/4 de 36?","opcoes":["30","32","24","27"],"correta":3,"passos":["Divida 36 por 4: 36 ÷ 4 = 9","Multiplique por 3: 9 × 3 = 27"],"dica":"Para achar 3/4 de um número, divida pelo denominador e multiplique pelo numerador."},{"id":"7-02","ano":7,"assunto":"Frações","texto":"Quanto é 2/3 de 45?","opcoes":["15","22","45","30"],"correta":3,"passos":["Divida 45 por 3: 45 ÷ 3 = 15","Multiplique por 2: 15 × 2 = 30"],"dica":"Divida pelo denominador e multiplique pelo numerador."},{"id":"7-03","ano":7,"assunto":"Frações","texto":"Quanto é 5/6 de 48?","opcoes":["40","48","9","32"],"correta":0,"passos":["Divida 48 por 6: 48 ÷ 6 = 8","Multiplique por 5: 8 × 5 = 40"],"dica":"Divida pelo denominador e multiplique pelo numerador."},{"id":"7-04","ano":7,"assunto":"Frações","texto":"Quanto é 3/5 de 60?","opcoes":["48","20","36","24"],"correta":2,"passos":["Divida 60 por 5: 60 ÷ 5 = 12","Multiplique por 3: 12 × 3 = 36"],"dica":"Divida pelo denominador e multiplique pelo numerador."},{"id":"7-05","ano":7,"assunto":"Frações","texto":"Quanto é 3/8 + 2/8?","opcoes":["3/4","5/16","3/8","5/8"],"correta":3,"passos":["Os denominadores são iguais, então some os numeradores: 3 + 2 = 5","Resultado: 5/8"],"dica":"Denominadores iguais: some só os numeradores."},{"id":"7-06","ano":7,"assunto":"Frações","texto":"Quanto é 4/9 + 3/9?","opcoes":["7/18","4/9","8/9","7/9"],"correta":3,"passos":["Os denominadores são iguais, então some os numeradores: 4 + 3 = 7","Resultado: 7/9"],"dica":"Denominadores iguais: some só os numeradores."},{"id":"7-07","ano":7,"assunto":"Frações","texto":"Quanto é 1/2 + 1/3?","opcoes":["1/3","2/5","5/6","1/6"],"correta":2,"passos":["O menor denominador comum é 6","1/2 = 3/6 e 1/3 = 2/6","3/6 + 2/6 = 5/6"],"dica":"Primeiro deixe as frações com o mesmo denominador."},{"id":"7-08","ano":7,"assunto":"Frações","texto":"Quanto é 1/4 + 2/3?","opcoes":["3/7","1/6","1/4","11/12"],"correta":3,"passos":["O menor denominador comum é 12","1/4 = 3/12 e 2/3 = 8/12","3/12 + 8/12 = 11/12"],"dica":"Procure o MMC dos denominadores."},{"id":"7-09","ano":7,"assunto":"Frações","texto":"Qual é a forma mais simples da fração 12/18?","opcoes":["3/4","2/3","4/5","1/2"],"correta":1,"passos":["O MDC de 12 e 18 é 6","12 ÷ 6 = 2 e 18 ÷ 6 = 3","A fração simplificada é 2/3"],"dica":"Divida o numerador e o denominador pelo MDC."},{"id":"7-10","ano":7,"assunto":"Frações","texto":"Quanto é 2/3 × 3/4?","opcoes":["8/9","5/7","1/2","6/7"],"correta":2,"passos":["Multiplique os numeradores: 2 × 3 = 6","Multiplique os denominadores: 3 × 4 = 12","6/12 = 1/2"],"dica":"Na multiplicação, é numerador com numerador e denominador com denominador."},{"id":"7-11","ano":7,"assunto":"Frações","texto":"Quanto é 3/5 × 10/9?","opcoes":["15/7","2/3","13/14","3/2"],"correta":1,"passos":["3 × 10 = 30 e 5 × 9 = 45","30/45 simplificado por 15 é 2/3"],"dica":"Simplifique no final dividindo pelo MDC."},{"id":"7-12","ano":7,"assunto":"Frações","texto":"Qual destas frações é a maior?","opcoes":["3/4","1/2","5/8","2/3"],"correta":0,"passos":["Com denominador 24: 3/4 = 18/24, 2/3 = 16/24, 5/8 = 15/24, 1/2 = 12/24","A maior é 3/4"],"dica":"Coloque todas no mesmo denominador para comparar."},{"id":"7-13","ano":7,"assunto":"Números inteiros","texto":"Quanto é (−7) + 12?","opcoes":["5","19","−5","−19"],"correta":0,"passos":["Os sinais são diferentes: subtraia os valores absolutos, 12 − 7 = 5","Fica o sinal do maior valor absoluto: 5"],"dica":"Sinais diferentes: subtraia e fique com o sinal do maior."},{"id":"7-14","ano":7,"assunto":"Números inteiros","texto":"Quanto é (−15) + 9?","opcoes":["−6","24","6","−24"],"correta":0,"passos":["Os sinais são diferentes: subtraia os valores absolutos, 15 − 9 = 6","Fica o sinal do maior valor absoluto: −6"],"dica":"Sinais diferentes: subtraia e fique com o sinal do maior."},{"id":"7-15","ano":7,"assunto":"Números inteiros","texto":"Quanto é 8 − 15?","opcoes":["23","−7","−23","7"],"correta":1,"passos":["8 − 15 = −(15 − 8) = −7"],"dica":"Se você tira mais do que tem, o resultado fica negativo."},{"id":"7-16","ano":7,"assunto":"Números inteiros","texto":"Quanto é 3 − 11?","opcoes":["−8","8","14","−14"],"correta":0,"passos":["3 − 11 = −(11 − 3) = −8"],"dica":"Se você tira mais do que tem, o resultado fica negativo."},{"id":"7-17","ano":7,"assunto":"Números inteiros","texto":"Quanto é (−5) × (−6)?","opcoes":["25","−30","30","−11"],"correta":2,"passos":["Multiplique os valores: 5 × 6 = 30","Sinais iguais dão positivo; sinais diferentes dão negativo","Resultado: 30"],"dica":"Sinais iguais: mais. Sinais diferentes: menos."},{"id":"7-18","ano":7,"assunto":"Números inteiros","texto":"Quanto é (−4) × 9?","opcoes":["−36","36","5","−40"],"correta":0,"passos":["Multiplique os valores: 4 × 9 = 36","Sinais iguais dão positivo; sinais diferentes dão negativo","Resultado: −36"],"dica":"Sinais iguais: mais. Sinais diferentes: menos."},{"id":"7-19","ano":7,"assunto":"Números inteiros","texto":"Quanto é (−24) ÷ (−4)?","opcoes":["−6","4","6","8"],"correta":2,"passos":["24 ÷ 4 = 6","Na divisão a regra dos sinais é a mesma da multiplicação","Resultado: 6"],"dica":"A regra dos sinais vale para a divisão."},{"id":"7-20","ano":7,"assunto":"Números inteiros","texto":"Quanto é 30 ÷ (−6)?","opcoes":["−7","5","−5","−3"],"correta":2,"passos":["30 ÷ 6 = 5","Na divisão a regra dos sinais é a mesma da multiplicação","Resultado: −5"],"dica":"A regra dos sinais vale para a divisão."},{"id":"7-21","ano":7,"assunto":"Números inteiros","texto":"A temperatura era −4 °C e subiu 9 °C. Qual é a nova temperatura?","opcoes":["−13 °C","−5 °C","13 °C","5 °C"],"correta":3,"passos":["−4 + 9 = 5","A nova temperatura é 5 °C"],"dica":"Subir é somar."},{"id":"7-22","ano":7,"assunto":"Números inteiros","texto":"O saldo de Pedro era −R$ 30 e ele depositou R$ 50. Qual é o novo saldo?","opcoes":["−R$ 20","R$ 80","R$ 20","−R$ 80"],"correta":2,"passos":["−30 + 50 = 20","O novo saldo é R$ 20"],"dica":"Depositar é somar."},{"id":"7-23","ano":7,"assunto":"Equações","texto":"Resolva: x + 7 = 19","opcoes":["12","7","4","19"],"correta":0,"passos":["Subtraia 7 dos dois lados: x = 19 − 7","x = 12"],"dica":"O inverso da soma é a subtração."},{"id":"7-24","ano":7,"assunto":"Equações","texto":"Resolva: x + 15 = 24","opcoes":["10","15","24","9"],"correta":3,"passos":["Subtraia 15 dos dois lados: x = 24 − 15","x = 9"],"dica":"O inverso da soma é a subtração."},{"id":"7-25","ano":7,"assunto":"Equações","texto":"Resolva: 3x = 27","opcoes":["12","9","24","27"],"correta":1,"passos":["Divida os dois lados por 3: x = 27 ÷ 3","x = 9"],"dica":"O inverso da multiplicação é a divisão."},{"id":"7-26","ano":7,"assunto":"Equações","texto":"Resolva: 6x = 42","opcoes":["7","42","36","13"],"correta":0,"passos":["Divida os dois lados por 6: x = 42 ÷ 6","x = 7"],"dica":"O inverso da multiplicação é a divisão."},{"id":"7-27","ano":7,"assunto":"Equações","texto":"Resolva: 2x + 5 = 17","opcoes":["7","8","6","17"],"correta":2,"passos":["Subtraia 5: 2x = 17 − 5 = 12","Divida por 2: x = 6"],"dica":"Desfaça primeiro a soma e depois a multiplicação."},{"id":"7-28","ano":7,"assunto":"Equações","texto":"Resolva: 5x + 3 = 23","opcoes":["5","6","23","4"],"correta":3,"passos":["Subtraia 3: 5x = 23 − 3 = 20","Divida por 5: x = 4"],"dica":"Desfaça primeiro a soma e depois a multiplicação."},{"id":"7-29","ano":7,"assunto":"Equações","texto":"Resolva: x/4 = 6","opcoes":["24","20","28","6"],"correta":0,"passos":["Multiplique os dois lados por 4: x = 6 × 4","x = 24"],"dica":"O inverso da divisão é a multiplicação."},{"id":"7-30","ano":7,"assunto":"Equações","texto":"Resolva: x/3 = 6","opcoes":["6","21","18","15"],"correta":2,"passos":["Multiplique os dois lados por 3: x = 6 × 3","x = 18"],"dica":"O inverso da divisão é a multiplicação."},{"id":"7-31","ano":7,"assunto":"Equações","texto":"Resolva: 4x − 3 = 17","opcoes":["6","5","4","17"],"correta":1,"passos":["Some 3: 4x = 17 + 3 = 20","Divida por 4: x = 5"],"dica":"Desfaça primeiro a subtração."},{"id":"7-32","ano":7,"assunto":"Equações","texto":"Resolva: 3x − 4 = 20","opcoes":["7","20","9","8"],"correta":3,"passos":["Some 4: 3x = 20 + 4 = 24","Divida por 3: x = 8"],"dica":"Desfaça primeiro a subtração."},{"id":"7-33","ano":7,"assunto":"Porcentagem","texto":"Quanto é 10% de 250?","opcoes":["35","50","25","225"],"correta":2,"passos":["10% = 10/100","10/100 × 250 = 25"],"dica":"Porcentagem é uma fração de denominador 100."},{"id":"7-34","ano":7,"assunto":"Porcentagem","texto":"Quanto é 25% de 80?","opcoes":["30","25","20","40"],"correta":2,"passos":["25% = 25/100","25/100 × 80 = 20"],"dica":"Porcentagem é uma fração de denominador 100."},{"id":"7-35","ano":7,"assunto":"Porcentagem","texto":"Quanto é 50% de 46?","opcoes":["46","28","23","33"],"correta":2,"passos":["50% = 50/100","50/100 × 46 = 23"],"dica":"Porcentagem é uma fração de denominador 100."},{"id":"7-36","ano":7,"assunto":"Porcentagem","texto":"Quanto é 20% de 150?","opcoes":["35","40","60","30"],"correta":3,"passos":["20% = 20/100","20/100 × 150 = 30"],"dica":"Porcentagem é uma fração de denominador 100."},{"id":"7-37","ano":7,"assunto":"Porcentagem","texto":"Quanto é 5% de 200?","opcoes":["40","10","190","20"],"correta":1,"passos":["5% = 5/100","5/100 × 200 = 10"],"dica":"Porcentagem é uma fração de denominador 100."},{"id":"7-38","ano":7,"assunto":"Porcentagem","texto":"Quanto é 75% de 120?","opcoes":["180","95","90","100"],"correta":2,"passos":["75% = 75/100","75/100 × 120 = 90"],"dica":"Porcentagem é uma fração de denominador 100."},{"id":"7-39","ano":7,"assunto":"Porcentagem","texto":"Quanto é 30% de 90?","opcoes":["37","3","27","54"],"correta":2,"passos":["30% = 30/100","30/100 × 90 = 27"],"dica":"Porcentagem é uma fração de denominador 100."},{"id":"7-40","ano":7,"assunto":"Porcentagem","texto":"Quanto é 40% de 35?","opcoes":["14","24","19","28"],"correta":0,"passos":["40% = 40/100","40/100 × 35 = 14"],"dica":"Porcentagem é uma fração de denominador 100."},{"id":"8-01","ano":8,"assunto":"Porcentagem","texto":"Um produto custa R$ 150 e tem 20% de desconto. Qual é o preço final?","opcoes":["R$ 120","R$ 30","R$ 130","R$ 180"],"correta":0,"passos":["Desconto: 20% de 150 = 30","Preço final: 150 − 30 = 120"],"dica":"Calcule o desconto e subtraia do preço."},{"id":"8-02","ano":8,"assunto":"Porcentagem","texto":"Um produto custa R$ 80 e tem 15% de desconto. Qual é o preço final?","opcoes":["R$ 12","R$ 65","R$ 68","R$ 92"],"correta":2,"passos":["Desconto: 15% de 80 = 12","Preço final: 80 − 12 = 68"],"dica":"Calcule o desconto e subtraia do preço."},{"id":"8-03","ano":8,"assunto":"Porcentagem","texto":"Um produto custa R$ 240 e tem 25% de desconto. Qual é o preço final?","opcoes":["R$ 60","R$ 215","R$ 300","R$ 180"],"correta":3,"passos":["Desconto: 25% de 240 = 60","Preço final: 240 − 60 = 180"],"dica":"Calcule o desconto e subtraia do preço."},{"id":"8-04","ano":8,"assunto":"Porcentagem","texto":"O preço de um produto de R$ 80 aumentou 10%. Qual é o novo preço?","opcoes":["R$ 88","R$ 90","R$ 8","R$ 72"],"correta":0,"passos":["Aumento: 10% de 80 = 8","Novo preço: 80 + 8 = 88"],"dica":"Calcule o aumento e some ao preço."},{"id":"8-05","ano":8,"assunto":"Porcentagem","texto":"O preço de um produto de R$ 200 aumentou 15%. Qual é o novo preço?","opcoes":["R$ 30","R$ 215","R$ 170","R$ 230"],"correta":3,"passos":["Aumento: 15% de 200 = 30","Novo preço: 200 + 30 = 230"],"dica":"Calcule o aumento e some ao preço."},{"id":"8-06","ano":8,"assunto":"Porcentagem","texto":"O preço de um produto de R$ 50 aumentou 30%. Qual é o novo preço?","opcoes":["R$ 65","R$ 15","R$ 80","R$ 35"],"correta":0,"passos":["Aumento: 30% de 50 = 15","Novo preço: 50 + 15 = 65"],"dica":"Calcule o aumento e some ao preço."},{"id":"8-07","ano":8,"assunto":"Porcentagem","texto":"30 é quantos por cento de 120?","opcoes":["400%","30%","50%","25%"],"correta":3,"passos":["Divida a parte pelo todo: 30 ÷ 120 = 0,25","Multiplique por 100: 25%"],"dica":"Parte ÷ todo × 100."},{"id":"8-08","ano":8,"assunto":"Porcentagem","texto":"18 é quantos por cento de 60?","opcoes":["60%","78%","30%","18%"],"correta":2,"passos":["Divida a parte pelo todo: 18 ÷ 60 = 0,3","Multiplique por 100: 30%"],"dica":"Parte ÷ todo × 100."},{"id":"8-09","ano":8,"assunto":"Porcentagem","texto":"Em uma escola com 200 alunos, 15% faltaram. Quantos alunos faltaram?","opcoes":["30","170","60","40"],"correta":0,"passos":["15% de 200 = 15/100 × 200 = 30"],"dica":"Transforme a porcentagem em fração de 100."},{"id":"8-10","ano":8,"assunto":"Porcentagem","texto":"Em uma escola com 60 alunos, 35% faltaram. Quantos alunos faltaram?","opcoes":["21","42","31","39"],"correta":0,"passos":["35% de 60 = 35/100 × 60 = 21"],"dica":"Transforme a porcentagem em fração de 100."},{"id":"8-11","ano":8,"assunto":"Potências e raízes","texto":"Quanto é 2⁵?","opcoes":["30","10","32","34"],"correta":2,"passos":["2⁵ = 2 × 2 × 2 × 2 × 2","= 32"],"dica":"A potência é uma multiplicação repetida da base."},{"id":"8-12","ano":8,"assunto":"Potências e raízes","texto":"Quanto é 3⁴?","opcoes":["84","78","12","81"],"correta":3,"passos":["3⁴ = 3 × 3 × 3 × 3","= 81"],"dica":"A potência é uma multiplicação repetida da base."},{"id":"8-13","ano":8,"assunto":"Potências e raízes","texto":"Quanto é 5³?","opcoes":["15","120","130","125"],"correta":3,"passos":["5³ = 5 × 5 × 5","= 125"],"dica":"A potência é uma multiplicação repetida da base."},{"id":"8-14","ano":8,"assunto":"Potências e raízes","texto":"Quanto é a raiz quadrada de 144?","opcoes":["12","72","11","13"],"correta":0,"passos":["12 × 12 = 144","Logo, √144 = 12"],"dica":"Procure o número que multiplicado por ele mesmo dá o valor."},{"id":"8-15","ano":8,"assunto":"Potências e raízes","texto":"Quanto é a raiz quadrada de 169?","opcoes":["12","84","13","14"],"correta":2,"passos":["13 × 13 = 169","Logo, √169 = 13"],"dica":"Procure o número que multiplicado por ele mesmo dá o valor."},{"id":"8-16","ano":8,"assunto":"Potências e raízes","texto":"Quanto é a raiz quadrada de 225?","opcoes":["15","112","14","16"],"correta":0,"passos":["15 × 15 = 225","Logo, √225 = 15"],"dica":"Procure o número que multiplicado por ele mesmo dá o valor."},{"id":"8-17","ano":8,"assunto":"Potências e raízes","texto":"Quanto é (−2)³?","opcoes":["8","6","−8","−6"],"correta":2,"passos":["(−2) × (−2) = 4","4 × (−2) = −8"],"dica":"Expoente ímpar mantém o sinal negativo."},{"id":"8-18","ano":8,"assunto":"Potências e raízes","texto":"Quanto é 7⁰?","opcoes":["7","0","70","1"],"correta":3,"passos":["Todo número diferente de zero elevado a 0 é igual a 1"],"dica":"Expoente zero resulta em 1."},{"id":"8-19","ano":8,"assunto":"Potências e raízes","texto":"Quanto é √49 + √25?","opcoes":["12","24","74","10"],"correta":0,"passos":["√49 = 7 e √25 = 5","7 + 5 = 12"],"dica":"Calcule cada raiz e depois some."},{"id":"8-20","ano":8,"assunto":"Potências e raízes","texto":"Quanto é 2³ × 2²?","opcoes":["64","16","10","32"],"correta":3,"passos":["Na multiplicação de potências de mesma base, somamos os expoentes","2³⁺² = 2⁵ = 32"],"dica":"Mesma base: some os expoentes."},{"id":"8-21","ano":8,"assunto":"Equações","texto":"Resolva: 3x + 4 = 19","opcoes":["6","4","19","5"],"correta":3,"passos":["Subtraia 4: 3x = 15","Divida por 3: x = 5"],"dica":"Isole o x desfazendo as operações."},{"id":"8-22","ano":8,"assunto":"Equações","texto":"Resolva: 2x + 9 = 23","opcoes":["6","7","8","23"],"correta":1,"passos":["Subtraia 9: 2x = 14","Divida por 2: x = 7"],"dica":"Isole o x desfazendo as operações."},{"id":"8-23","ano":8,"assunto":"Equações","texto":"Resolva: 2(x − 3) = 10","opcoes":["5","9","8","7"],"correta":2,"passos":["Divida por 2: x − 3 = 5","Some 3: x = 8"],"dica":"Divida os dois lados pelo número de fora do parêntese."},{"id":"8-24","ano":8,"assunto":"Equações","texto":"Resolva: 3(x − 4) = 15","opcoes":["10","5","9","8"],"correta":2,"passos":["Divida por 3: x − 4 = 5","Some 4: x = 9"],"dica":"Divida os dois lados pelo número de fora do parêntese."},{"id":"8-25","ano":8,"assunto":"Equações","texto":"Resolva: 5x − 7 = 3x + 9","opcoes":["8","10","9","7"],"correta":0,"passos":["Leve os termos com x para a esquerda: 5x − 3x = 9 + 7","2x = 16","x = 8"],"dica":"Junte os x de um lado e os números do outro."},{"id":"8-26","ano":8,"assunto":"Equações","texto":"Resolva: 7x − 5 = 4x + 13","opcoes":["5","6","8","7"],"correta":1,"passos":["Leve os termos com x para a esquerda: 7x − 4x = 13 + 5","3x = 18","x = 6"],"dica":"Junte os x de um lado e os números do outro."},{"id":"8-27","ano":8,"assunto":"Equações","texto":"Resolva: x/3 + 2 = 7","opcoes":["21","18","15","5"],"correta":2,"passos":["Subtraia 2: x/3 = 5","Multiplique por 3: x = 15"],"dica":"Desfaça a soma e depois a divisão."},{"id":"8-28","ano":8,"assunto":"Equações","texto":"Resolva: x/4 + 3 = 8","opcoes":["5","20","24","32"],"correta":1,"passos":["Subtraia 3: x/4 = 5","Multiplique por 4: x = 20"],"dica":"Desfaça a soma e depois a divisão."},{"id":"8-29","ano":8,"assunto":"Equações","texto":"Pensei em um número, multipliquei por 3 e somei 5. O resultado foi 26. Qual foi o número?","opcoes":["6","7","8","23"],"correta":1,"passos":["Equação: 3x + 5 = 26","3x = 21","x = 7"],"dica":"Escreva o problema como uma equação."},{"id":"8-30","ano":8,"assunto":"Equações","texto":"Pensei em um número, multipliquei por 4 e somei 6. O resultado foi 42. Qual foi o número?","opcoes":["9","38","8","10"],"correta":0,"passos":["Equação: 4x + 6 = 42","4x = 36","x = 9"],"dica":"Escreva o problema como uma equação."},{"id":"8-31","ano":8,"assunto":"Proporção","texto":"3 cadernos custam R$ 24. Quanto custam 5 cadernos?","opcoes":["R$ 26","R$ 40","R$ 8","R$ 120"],"correta":1,"passos":["Preço de 1 caderno: 24 ÷ 3 = 8","Preço de 5 cadernos: 8 × 5 = 40"],"dica":"Descubra o valor de uma unidade (regra de três)."},{"id":"8-32","ano":8,"assunto":"Proporção","texto":"4 cadernos custam R$ 36. Quanto custam 7 cadernos?","opcoes":["R$ 39","R$ 252","R$ 9","R$ 63"],"correta":3,"passos":["Preço de 1 caderno: 36 ÷ 4 = 9","Preço de 7 cadernos: 9 × 7 = 63"],"dica":"Descubra o valor de uma unidade (regra de três)."},{"id":"8-33","ano":8,"assunto":"Proporção","texto":"6 cadernos custam R$ 30. Quanto custam 9 cadernos?","opcoes":["R$ 270","R$ 5","R$ 45","R$ 33"],"correta":2,"passos":["Preço de 1 caderno: 30 ÷ 6 = 5","Preço de 9 cadernos: 5 × 9 = 45"],"dica":"Descubra o valor de uma unidade (regra de três)."},{"id":"8-34","ano":8,"assunto":"Proporção","texto":"Um carro anda a 60 km/h durante 3 horas. Quantos quilômetros ele percorre?","opcoes":["63 km","180 km","120 km","20 km"],"correta":1,"passos":["Distância = velocidade × tempo","60 × 3 = 180 km"],"dica":"Velocidade vezes tempo."},{"id":"8-35","ano":8,"assunto":"Proporção","texto":"Um carro percorre 240 km em 4 horas. Qual é a velocidade média?","opcoes":["236 km/h","80 km/h","60 km/h","244 km/h"],"correta":2,"passos":["Velocidade = distância ÷ tempo","240 ÷ 4 = 60 km/h"],"dica":"Distância dividida pelo tempo."},{"id":"8-36","ano":8,"assunto":"Proporção","texto":"Em um mapa de escala 1:100, 5 cm no mapa representam quantos metros na realidade?","opcoes":["500 m","5 m","50 m","20 m"],"correta":1,"passos":["1 cm no mapa = 100 cm reais","5 cm no mapa = 500 cm reais = 5 m"],"dica":"Converta centímetros em metros no final."},{"id":"8-37","ano":8,"assunto":"Proporção","texto":"Se 2 pedreiros constroem um muro em 12 dias, em quantos dias 4 pedreiros constroem o mesmo muro?","opcoes":["10 dias","8 dias","24 dias","6 dias"],"correta":3,"passos":["Mais pedreiros, menos dias: a proporção é inversa","2 × 12 = 24 dias de trabalho de um pedreiro","24 ÷ 4 = 6 dias"],"dica":"Grandezas inversas: multiplique em linha."},{"id":"8-38","ano":8,"assunto":"Proporção","texto":"Qual é o valor de x na proporção x/4 = 9/12?","opcoes":["27","36","3","4"],"correta":2,"passos":["Multiplique em cruz: 12 × x = 4 × 9","12x = 36, logo x = 3"],"dica":"Na proporção, o produto cruzado é igual."},{"id":"8-39","ano":8,"assunto":"Proporção","texto":"Qual é o valor de x na proporção 5/x = 15/6?","opcoes":["5","2","18","3"],"correta":1,"passos":["Multiplique em cruz: 15 × x = 5 × 6","15x = 30, logo x = 2"],"dica":"Use o produto cruzado."},{"id":"8-40","ano":8,"assunto":"Proporção","texto":"Uma receita usa 2 xícaras de farinha para 12 bolinhos. Quantas xícaras são necessárias para 30 bolinhos?","opcoes":["5 xícaras","10 xícaras","6 xícaras","4 xícaras"],"correta":0,"passos":["2 xícaras para 12 bolinhos: 2/12 = x/30","12x = 60, logo x = 5"],"dica":"Ingredientes e quantidade são diretamente proporcionais."},{"id":"9-01","ano":9,"assunto":"Equações","texto":"Qual é a maior raiz da equação x² − 5x + 6 = 0?","opcoes":["5","3","6","2"],"correta":1,"passos":["Procure dois números com soma 5 e produto 6","Eles são 2 e 3","A maior raiz é 3"],"dica":"Soma e produto das raízes: S = −b/a e P = c/a."},{"id":"9-02","ano":9,"assunto":"Equações","texto":"Qual é a maior raiz da equação x² − 7x + 6 = 0?","opcoes":["6","7","5","1"],"correta":0,"passos":["Procure dois números com soma 7 e produto 6","Eles são 1 e 6","A maior raiz é 6"],"dica":"Soma e produto das raízes: S = −b/a e P = c/a."},{"id":"9-03","ano":9,"assunto":"Equações","texto":"Qual é a maior raiz da equação x² − 9x + 20 = 0?","opcoes":["4","5","9","20"],"correta":1,"passos":["Procure dois números com soma 9 e produto 20","Eles são 4 e 5","A maior raiz é 5"],"dica":"Soma e produto das raízes: S = −b/a e P = c/a."},{"id":"9-04","ano":9,"assunto":"Equações","texto":"Qual é a menor raiz da equação x² − 5x − 6 = 0?","opcoes":["6","1","5","−1"],"correta":3,"passos":["Procure dois números com soma 5 e produto -6","Eles são −1 e 6","A menor raiz é −1"],"dica":"Cuidado com os sinais da soma e do produto."},{"id":"9-05","ano":9,"assunto":"Equações","texto":"Qual é a menor raiz da equação x² − 3x − 10 = 0?","opcoes":["3","2","5","−2"],"correta":3,"passos":["Procure dois números com soma 3 e produto -10","Eles são −2 e 5","A menor raiz é −2"],"dica":"Cuidado com os sinais da soma e do produto."},{"id":"9-06","ano":9,"assunto":"Equações","texto":"Qual é a soma das raízes de x² − 10x + 21 = 0?","opcoes":["11","10","−4","21"],"correta":1,"passos":["Soma das raízes = −b/a = 10"],"dica":"A soma das raízes é −b/a."},{"id":"9-07","ano":9,"assunto":"Equações","texto":"Qual é a soma das raízes de x² − 10x + 16 = 0?","opcoes":["11","16","−6","10"],"correta":3,"passos":["Soma das raízes = −b/a = 10"],"dica":"A soma das raízes é −b/a."},{"id":"9-08","ano":9,"assunto":"Equações","texto":"Qual é o produto das raízes de x² − 11x + 18 = 0?","opcoes":["17","20","18","11"],"correta":2,"passos":["Produto das raízes = c/a = 18"],"dica":"O produto das raízes é c/a."},{"id":"9-09","ano":9,"assunto":"Equações","texto":"Qual é o produto das raízes de x² − 8x + 15 = 0?","opcoes":["14","18","15","8"],"correta":2,"passos":["Produto das raízes = c/a = 15"],"dica":"O produto das raízes é c/a."},{"id":"9-10","ano":9,"assunto":"Equações","texto":"Qual é a solução positiva de x² = 49?","opcoes":["−7","7","24","49"],"correta":1,"passos":["Tire a raiz quadrada dos dois lados: x = ±7","A solução positiva é 7"],"dica":"x² = k tem duas soluções: +√k e −√k."},{"id":"9-11","ano":9,"assunto":"Potências e raízes","texto":"Quanto é (2³)²?","opcoes":["16","32","64","12"],"correta":2,"passos":["Potência de potência: multiplique os expoentes","Multiplicando os expoentes: 3 × 2 = 6, então (2³)² = 2⁶ = 64"],"dica":"Multiplique os expoentes."},{"id":"9-12","ano":9,"assunto":"Potências e raízes","texto":"Quanto é 2⁻²?","opcoes":["1/2","−4","−1/4","1/4"],"correta":3,"passos":["Expoente negativo inverte a base: 2⁻² = 1/2²","1/2² = 1/4"],"dica":"Expoente negativo é o inverso da potência."},{"id":"9-13","ano":9,"assunto":"Potências e raízes","texto":"Qual é a forma simplificada de √72?","opcoes":["4√3","8√3","36√2","6√2"],"correta":3,"passos":["72 = 36 × 2","√72 = √36 × √2 = 6√2"],"dica":"Procure um quadrado perfeito dentro do número."},{"id":"9-14","ano":9,"assunto":"Potências e raízes","texto":"Quanto é √81 ÷ √9?","opcoes":["6","9","72","3"],"correta":3,"passos":["√81 = 9 e √9 = 3","9 ÷ 3 = 3"],"dica":"Calcule cada raiz antes de dividir."},{"id":"9-15","ano":9,"assunto":"Potências e raízes","texto":"Como se escreve 3 × 10⁴ sem a potência?","opcoes":["34","3000","30000","300000"],"correta":2,"passos":["10⁴ = 10000","3 × 10000 = 30000"],"dica":"O expoente indica quantos zeros."},{"id":"9-16","ano":9,"assunto":"Potências e raízes","texto":"Quanto vale 10⁻³?","opcoes":["0,001","−30","−1000","0,01"],"correta":0,"passos":["10⁻³ = 1/10³ = 1/1000","Em decimal: 0,001"],"dica":"Expoente negativo move a vírgula para a esquerda."},{"id":"9-17","ano":9,"assunto":"Potências e raízes","texto":"Qual é a forma simplificada de √50?","opcoes":["2√5","5√2","25√2","10√5"],"correta":1,"passos":["50 = 25 × 2","√50 = √25 × √2 = 5√2"],"dica":"Procure um quadrado perfeito dentro do número."},{"id":"9-18","ano":9,"assunto":"Potências e raízes","texto":"Quanto é 2⁵ ÷ 2²?","opcoes":["8","2","16","4"],"correta":0,"passos":["Na divisão de potências de mesma base, subtraímos os expoentes","2⁵⁻² = 2³ = 8"],"dica":"Mesma base: subtraia os expoentes."},{"id":"9-19","ano":9,"assunto":"Pitágoras","texto":"Um triângulo retângulo tem catetos 3 e 4. Qual é a hipotenusa?","opcoes":["6","7","4","5"],"correta":3,"passos":["h² = 3² + 4² = 9 + 16 = 25","h = √25 = 5"],"dica":"Teorema de Pitágoras: hipotenusa² = cateto² + cateto²."},{"id":"9-20","ano":9,"assunto":"Pitágoras","texto":"Um triângulo retângulo tem catetos 5 e 12. Qual é a hipotenusa?","opcoes":["13","17","14","12"],"correta":0,"passos":["h² = 5² + 12² = 25 + 144 = 169","h = √169 = 13"],"dica":"Teorema de Pitágoras: hipotenusa² = cateto² + cateto²."},{"id":"9-21","ano":9,"assunto":"Pitágoras","texto":"Um triângulo retângulo tem catetos 6 e 8. Qual é a hipotenusa?","opcoes":["10","14","11","9"],"correta":0,"passos":["h² = 6² + 8² = 36 + 64 = 100","h = √100 = 10"],"dica":"Teorema de Pitágoras: hipotenusa² = cateto² + cateto²."},{"id":"9-22","ano":9,"assunto":"Pitágoras","texto":"Um triângulo retângulo tem catetos 8 e 15. Qual é a hipotenusa?","opcoes":["18","16","23","17"],"correta":3,"passos":["h² = 8² + 15² = 64 + 225 = 289","h = √289 = 17"],"dica":"Teorema de Pitágoras: hipotenusa² = cateto² + cateto²."},{"id":"9-23","ano":9,"assunto":"Pitágoras","texto":"A hipotenusa de um triângulo retângulo mede 13 e um cateto mede 5. Quanto mede o outro cateto?","opcoes":["12","8","13","18"],"correta":0,"passos":["13² = 5² + c²","169 = 25 + c², então c² = 144","c = 12"],"dica":"Isole o cateto: c² = h² − cateto²."},{"id":"9-24","ano":9,"assunto":"Pitágoras","texto":"A hipotenusa de um triângulo retângulo mede 10 e um cateto mede 6. Quanto mede o outro cateto?","opcoes":["8","9","16","4"],"correta":0,"passos":["10² = 6² + c²","100 = 36 + c², então c² = 64","c = 8"],"dica":"Isole o cateto: c² = h² − cateto²."},{"id":"9-25","ano":9,"assunto":"Pitágoras","texto":"Uma escada de 10 m está apoiada em uma parede e seu pé está a 6 m da parede. A que altura ela toca a parede?","opcoes":["16 m","4 m","6 m","8 m"],"correta":3,"passos":["A escada é a hipotenusa: 10² = 6² + h²","100 = 36 + h², então h² = 64","h = 8 m"],"dica":"Desenhe o triângulo: a escada é a hipotenusa."},{"id":"9-26","ano":9,"assunto":"Pitágoras","texto":"Qual é a medida da diagonal de um retângulo com lados de 9 cm e 12 cm?","opcoes":["14 cm","16 cm","21 cm","15 cm"],"correta":3,"passos":["A diagonal é a hipotenusa de um triângulo retângulo de catetos 9 e 12","d² = 9² + 12² = 81 + 144 = 225","d = 15 cm"],"dica":"A diagonal divide o retângulo em dois triângulos retângulos."},{"id":"9-27","ano":9,"assunto":"Funções","texto":"Se f(x) = 2x + 3, quanto vale f(5)?","opcoes":["10","13","7","16"],"correta":1,"passos":["Troque x por 5: f(5) = 2 × 5 + 3","f(5) = 13"],"dica":"Substitua o x pelo número dado."},{"id":"9-28","ano":9,"assunto":"Funções","texto":"Se f(x) = 3x − 4, quanto vale f(6)?","opcoes":["5","22","6","14"],"correta":3,"passos":["Troque x por 6: f(6) = 3 × 6 − 4","f(6) = 14"],"dica":"Substitua o x pelo número dado."},{"id":"9-29","ano":9,"assunto":"Funções","texto":"Se f(x) = 4x + 1, quanto vale f(7)?","opcoes":["12","32","27","29"],"correta":3,"passos":["Troque x por 7: f(7) = 4 × 7 + 1","f(7) = 29"],"dica":"Substitua o x pelo número dado."},{"id":"9-30","ano":9,"assunto":"Funções","texto":"Se f(x) = x² − 1, quanto vale f(4)?","opcoes":["7","15","17","9"],"correta":1,"passos":["f(4) = 4² − 1 = 16 − 1","f(4) = 15"],"dica":"Calcule primeiro a potência."},{"id":"9-31","ano":9,"assunto":"Funções","texto":"Se f(x) = x² − 9, quanto vale f(5)?","opcoes":["17","16","34","1"],"correta":1,"passos":["f(5) = 5² − 9 = 25 − 9","f(5) = 16"],"dica":"Calcule primeiro a potência."},{"id":"9-32","ano":9,"assunto":"Funções","texto":"Para f(x) = 2x + 1, para qual valor de x temos f(x) = 9?","opcoes":["3","5","4","8"],"correta":2,"passos":["2x + 1 = 9","2x = 8","x = 4"],"dica":"Iguale a função ao valor e resolva a equação."},{"id":"9-33","ano":9,"assunto":"Funções","texto":"Em y = 3x − 5, em que valor a reta cruza o eixo y?","opcoes":["5","−3","3","−5"],"correta":3,"passos":["O eixo y é cortado quando x = 0","y = 3 × 0 − 5 = −5"],"dica":"No eixo y, o x vale zero."},{"id":"9-34","ano":9,"assunto":"Funções","texto":"Qual é o coeficiente angular da reta y = 2x + 3?","opcoes":["5","3","2","1"],"correta":2,"passos":["Na forma y = ax + b, o coeficiente angular é o número que multiplica x","Aqui, a = 2"],"dica":"É o número que acompanha o x."},{"id":"9-35","ano":9,"assunto":"Probabilidade","texto":"Ao lançar um dado comum, qual é a probabilidade de sair um número par?","opcoes":["1/3","2/3","1/6","1/2"],"correta":3,"passos":["Números pares: 2, 4 e 6 (3 casos favoráveis)","Casos possíveis: 6","3/6 = 1/2"],"dica":"Probabilidade = casos favoráveis ÷ casos possíveis."},{"id":"9-36","ano":9,"assunto":"Probabilidade","texto":"Ao lançar um dado comum, qual é a probabilidade de sair um número maior que 4?","opcoes":["1/2","2/3","1/3","1/6"],"correta":2,"passos":["Números maiores que 4: 5 e 6 (2 casos)","2/6 = 1/3"],"dica":"Conte os casos favoráveis."},{"id":"9-37","ano":9,"assunto":"Probabilidade","texto":"Uma urna tem 5 bolas vermelhas e 3 azuis. Qual é a probabilidade de sortear uma bola vermelha?","opcoes":["5/8","5/3","3/8","1/2"],"correta":0,"passos":["Total de bolas: 5 + 3 = 8","Casos favoráveis: 5","Probabilidade: 5/8"],"dica":"O total de bolas é o denominador."},{"id":"9-38","ano":9,"assunto":"Probabilidade","texto":"Ao lançar uma moeda duas vezes, qual é a probabilidade de sair cara nas duas?","opcoes":["1/4","1/2","3/4","1/3"],"correta":0,"passos":["Em cada lançamento, a chance de cara é 1/2","1/2 × 1/2 = 1/4"],"dica":"Eventos independentes: multiplique as probabilidades."},{"id":"9-39","ano":9,"assunto":"Probabilidade","texto":"Em uma sala há 12 meninas e 8 meninos. Se um aluno é sorteado, qual é a probabilidade de ser menino?","opcoes":["2/3","3/5","2/5","1/2"],"correta":2,"passos":["Total de alunos: 12 + 8 = 20","Meninos: 8","8/20 = 2/5"],"dica":"Simplifique a fração no final."},{"id":"9-40","ano":9,"assunto":"Probabilidade","texto":"Ao lançar um dado comum, qual é a probabilidade de sair o número 6 duas vezes seguidas?","opcoes":["1/6","1/36","1/12","1/3"],"correta":1,"passos":["Chance de 6 em um lançamento: 1/6","1/6 × 1/6 = 1/36"],"dica":"Multiplique as probabilidades dos dois lançamentos."}];
+
+/* ====================================================================
+   CARTAS E REGRAS DO TRUCO PAULISTA
+   ==================================================================== */
+var RANKS = ['4','5','6','7','Q','J','K','A','2','3'];       // da mais fraca para a mais forte
+var SUITS = ['♦','♠','♥','♣'];                               // ordem das manilhas: ouros < espadas < copas < paus (zap)
+var NEXT  = {1:3, 3:6, 6:9, 9:12};
+var BETNAME = {3:'TRUCO', 6:'SEIS', 9:'NOVE', 12:'DOZE'};
+var LEVELS = {
+  facil:   {label:'Fácil',   acc:.55, aggr:.10, rand:.30},
+  medio:   {label:'Médio',   acc:.75, aggr:.22, rand:.10},
+  dificil: {label:'Difícil', acc:.90, aggr:.35, rand:0}
+};
+var QTIME = 20;                                              // segundos para responder
+
+function makeDeck(){ var d=[]; RANKS.forEach(function(r){ for(var s=0;s<4;s++) d.push({r:r,s:s}); }); return d; }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function manilhaOf(vira){ return RANKS[(RANKS.indexOf(vira.r)+1)%RANKS.length]; }
+function strength(c, man){ return c.r===man ? 10+c.s : RANKS.indexOf(c.r); }
+function isRed(c){ return c.s===0 || c.s===2; }
+/* vazas: array com 0, 1 (jogador que ganhou) ou -1 (empate). Devolve o vencedor da mão ou null se ainda não decidiu. */
+function handResult(v, mao){
+  var w=[0,0]; v.forEach(function(x){ if(x>=0) w[x]++; });
+  if(w[0]>=2) return 0;
+  if(w[1]>=2) return 1;
+  if(v.length<2) return null;
+  if(v.length===2){
+    if(v[0]===-1 && v[1]===-1) return null;
+    if(v[0]===-1) return v[1];
+    if(v[1]===-1) return v[0];
+    return null;
+  }
+  if(v[2]>=0) return v[2];
+  if(v[0]>=0) return v[0];
+  return mao;
+}
+
+/* ====================================================================
+   UTILIDADES
+   ==================================================================== */
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+function esc(t){ return String(t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+var FAST = /[?&]fast=1/.test(location.search);
+function Cancel(){ this.name='Cancel'; }
+var token = 0;
+var paused = false;
+function sleep(ms){
+  var t = token;
+  return new Promise(function(res, rej){
+    setTimeout(function(){
+      if(t!==token) return rej(new Cancel());
+      (function chk(){ if(t!==token) return rej(new Cancel()); if(paused) return setTimeout(chk,150); res(); })();
+    }, FAST?4:ms);
+  });
+}
+var waiter = null;
+function waitAct(){ return new Promise(function(res, rej){ waiter = {res:res, rej:rej}; }); }
+function resolveWait(v){ var w=waiter; waiter=null; if(w) w.res(v); }
+function pct(ok, t){ return t ? Math.round(ok*100/t) : 0; }
+
+/* armazenamento: tudo dentro de try/catch, com cópia em memória */
+var mem = {};
+function lsGet(k){ try{ var v=localStorage.getItem(k); if(v!==null) return v; }catch(e){} return mem[k]===undefined?null:mem[k]; }
+function lsSet(k,v){ mem[k]=v; try{ localStorage.setItem(k,v); }catch(e){} }
+function lsDel(k){ delete mem[k]; try{ localStorage.removeItem(k); }catch(e){} }
+var SKEY='trucoMat.stats.v1', CKEY='trucoMat.cfg.v1';
+function emptyStats(){ return {games:0, wins:0, asked:0, ok:0, topics:{}, wrong:[]}; }
+function loadStats(){ try{ var s=JSON.parse(lsGet(SKEY)); if(s && typeof s.asked==='number') return s; }catch(e){} return emptyStats(); }
+function saveStats(s){ lsSet(SKEY, JSON.stringify(s)); }
+var cfg = (function(){ var d={mode:'cpu', year:7, level:'medio', n1:'', n2:''}; try{ var c=JSON.parse(lsGet(CKEY)); if(c){ for(var k in d) if(c[k]!==undefined) d[k]=c[k]; } }catch(e){} return d; })();
+
+/* ====================================================================
+   ESTADO DA PARTIDA
+   ==================================================================== */
+var S = {score:[0,0], names:['Você','Computador'], dealer:1, viewer:0, used:{}, match:null, mode:'cpu', year:7, level:'medio'};
+var H = null;
+function isHuman(p){ return S.mode==='duo' || p===0; }
+function nm(p){ return S.names[p]; }
+function plural(n){ return n+' ponto'+(n>1?'s':''); }
+
+/* ====================================================================
+   TELAS
+   ==================================================================== */
+var SCREENS = ['menu','config','how','game','end','stats'];
+function show(name){
+  SCREENS.forEach(function(s){ $('#scr-'+s).hidden = (s!==name); });
+  if(name==='stats') renderStats();
+  if(name==='config') renderConfig();
+  var first = $('#scr-'+name+' .btn.p, #scr-'+name+' .btn'); if(first && name!=='game') try{ first.focus({preventScroll:true}); }catch(e){}
+}
+function stopGame(){
+  token++;
+  if(waiter){ var w=waiter; waiter=null; w.rej(new Cancel()); }
+  stopTimer(); closeOv(); hideBanner(); paused=false;
+}
+
+/* ---------- Tela 2: configuração ---------- */
+function renderConfig(){
+  function mark(id, val){ $$('#'+id+' .pill').forEach(function(b){ b.setAttribute('aria-checked', String(b.getAttribute('data-v')===String(val))); }); }
+  mark('g-mode', cfg.mode); mark('g-year', cfg.year); mark('g-level', cfg.level);
+  var duo = cfg.mode==='duo';
+  $('#box-level').hidden = duo; $('#n2').hidden = !duo;
+  $('#n1').placeholder = duo ? 'Jogador 1' : 'Jogador 1'; $('#l-n1').textContent = duo ? 'Apelidos (opcionais)' : 'Apelido (opcional)';
+  $('#n1').value = cfg.n1; $('#n2').value = cfg.n2;
+  $('#cfg-sum').innerHTML = (duo ? '2 jogadores no mesmo aparelho' : 'Contra o computador') + '<br>Perguntas do ' + cfg.year + 'º ano' +
+    (duo ? '' : '<br>Computador nível ' + LEVELS[cfg.level].label.toLowerCase()) + '<br>Vence quem fizer 12 pontos';
+}
+function saveCfg(){ lsSet(CKEY, JSON.stringify(cfg)); }
+
+/* ---------- Tela 4: mesa ---------- */
+function cardHtml(c, extra){
+  extra = extra || {};
+  var cls = 'card ' + (isRed(c)?'red':'blk') + (extra.man?' man':'') + (extra.pop?' pop':'');
+  var inner = (extra.man?'<span class="badge">Manilha</span>':'') + '<span class="rk">'+c.r+'</span><span class="st">'+SUITS[c.s]+'</span>';
+  var label = c.r+' de '+['ouros','espadas','copas','paus'][c.s];
+  if(extra.btn) return '<button class="'+cls+'" data-act="card" data-i="'+extra.i+'" aria-label="Jogar '+label+'"'+(extra.dis?' disabled':'')+'>'+inner+'</button>';
+  return '<div class="'+cls+'" role="img" aria-label="'+label+'">'+inner+'</div>';
+}
+function backHtml(){ return '<div class="card back" aria-hidden="true"></div>'; }
+function canBet(p){ return H && !H.blocked[p] && H.value<12 && H.lastRaiser!==p && H.table[p]===null; }
+
+function renderGame(){
+  if(!H) return;
+  var hidden = S.viewer<0, me = hidden?0:S.viewer, op = 1-me;
+  var mine = H.awaiting===me && !hidden;
+  var wins = H.vazas.map(function(w){ return w<0?'t':(w===me?'w':'l'); });
+  var dots='';
+  for(var i=0;i<3;i++){
+    dots += i<wins.length ? (wins[i]==='w'?'<span class="w" title="Vaza ganha">●</span>':wins[i]==='l'?'<span class="l" title="Vaza perdida">✕</span>':'<span class="t" title="Empate">–</span>') : '<span title="Vaza pendente">○</span>';
+  }
+  var next = NEXT[H.value];
+  var betLabel = next ? BETNAME[next]+'!' : 'DOZE!';
+  var hint;
+  if(!next) hint='A mão já vale o máximo';
+  else if(H.blocked[me]) hint='Você errou a pergunta. Tente de novo na próxima vaza';
+  else if(H.lastRaiser===me) hint='Agora só o adversário pode aumentar';
+  else hint='Responda 1 pergunta para pedir';
+  var handHtml='';
+  if(hidden){ handHtml = H.cards[0].map(backHtml).join(''); }
+  else handHtml = H.cards[me].map(function(c,i){ return cardHtml(c,{btn:true,i:i,dis:!mine,man:c.r===H.man}); }).join('');
+  var oppBacks = H.cards[op].map(backHtml).join('');
+  function tslot(p){ var c=H.table[p]; return '<div class="tslot">'+(c?cardHtml(c,{pop:true,man:c.r===H.man}):'<div class="slot"></div>')+'<span>'+esc(nm(p))+'</span></div>'; }
+  var mode = S.mode==='cpu' ? 'Contra o computador' : '2 jogadores';
+  $('#board').innerHTML =
+    '<div class="topbar"><span class="ttl">Truco Matemático · '+S.year+'º ano · '+mode+'</span><button data-act="pause" aria-label="Pausar a partida">Pausar</button></div>'+
+    '<div class="panel score"><div class="lab">Placar</div>'+
+      '<div class="srow"><span>'+esc(nm(me))+'</span><span id="sc-me">'+Math.min(12,S.score[me])+'</span></div>'+
+      '<div class="srow"><span>'+esc(nm(op))+'</span><span id="sc-op">'+Math.min(12,S.score[op])+'</span></div>'+
+      '<div class="sub meta" style="font-size:13px;margin-top:8px">Meta: 12 pontos</div>'+
+      '<div class="lab" style="margin-top:10px">Vazas</div><div class="dots" aria-label="Vazas da mão">'+dots+'</div></div>'+
+    '<div class="panel vira"><div class="lab">Vira</div><div class="vrow">'+cardHtml(H.vira)+'<div class="mr">Manilha<b>'+H.man+'</b></div></div>'+
+      '<div class="zap">Zap ('+H.man+'♣) é a carta mais forte</div></div>'+
+    '<div class="center"><div class="hand" aria-label="Cartas do adversário">'+oppBacks+'</div>'+
+      '<div><div class="table">'+tslot(op)+tslot(me)+'</div><div class="status" id="status">'+esc(H.msg||'')+'</div></div>'+
+      '<div class="hand" aria-label="Suas cartas">'+handHtml+'</div></div>'+
+    '<div class="panel value"><div class="lab">Valor da mão</div><div class="pts">'+plural(H.value)+'</div></div>'+
+    '<div class="actions"><button class="btn r bigbtn" data-act="truco"'+((mine&&canBet(me))?'':' disabled')+'>'+betLabel+'</button>'+
+      '<div class="hint">'+hint+'</div>'+
+      '<button class="btn g" data-act="fold"'+(mine?'':' disabled')+'>Correr</button></div>';
+}
+
+/* ---------- sobreposições ---------- */
+var timerId = null;
+function stopTimer(){ if(timerId){ clearInterval(timerId); timerId=null; } }
+function openOv(html, cls){ var o=$('#ov'); o.className='ov'+(cls?' '+cls:''); o.innerHTML=html; o.hidden=false; var b=o.querySelector('button:not(:disabled)'); if(b) try{ b.focus({preventScroll:true}); }catch(e){} }
+function closeOv(){ var o=$('#ov'); o.hidden=true; o.innerHTML=''; }
+var bannerTimer=null;
+function hideBanner(){ var b=$('#banner'); b.hidden=true; }
+function banner(text, ms){ var b=$('#banner'); b.textContent=text; b.hidden=false; return sleep(ms||1200).then(hideBanner, function(e){ hideBanner(); throw e; }); }
+
+function ensureViewer(p){
+  if(S.mode!=='duo' || S.viewer===p) return Promise.resolve();
+  S.viewer=-1; renderGame();
+  return new Promise(function(res, rej){
+    var t=token;
+    openOv('<div class="modal dark center-t"><h2 class="h2">Passe o aparelho</h2><p class="sub">Vez de <b>'+esc(nm(p))+'</b>. Só olhe a tela quando estiver com o aparelho.</p><button class="btn p" id="b-ready">Estou pronto</button></div>','solid');
+    $('#b-ready').onclick=function(){ if(t!==token) return rej(new Cancel()); closeOv(); S.viewer=p; renderGame(); res(); };
+  });
+}
+
+function pickQuestion(){
+  var pool = BANK.filter(function(q){ return q.ano===S.year; });
+  var fresh = pool.filter(function(q){ return !S.used[q.id]; });
+  if(!fresh.length){ S.used={}; fresh=pool; }
+  var q = fresh[Math.floor(Math.random()*fresh.length)];
+  S.used[q.id]=true; return q;
+}
+
+function recordAnswer(q, ok, choiceIdx){
+  var m=S.match; m.asked++; if(ok) m.ok++;
+  var t=m.topics[q.assunto]||(m.topics[q.assunto]={t:0,ok:0}); t.t++; if(ok) t.ok++;
+  if(!ok) m.wrong.push(q.id);
+  var st=loadStats(); st.asked++; if(ok) st.ok++;
+  var g=st.topics[q.assunto]||(st.topics[q.assunto]={t:0,ok:0}); g.t++; if(ok) g.ok++;
+  if(!ok){
+    st.wrong = (st.wrong||[]).filter(function(w){ return w.id!==q.id; });
+    st.wrong.unshift({id:q.id, chosen: choiceIdx>=0 ? q.opcoes[choiceIdx] : null});
+    st.wrong = st.wrong.slice(0,12);
+  }
+  saveStats(st);
+}
+
+/* pergunta de matemática: devolve true se acertou */
+function questionModal(q, p, target){
+  return new Promise(function(res, rej){
+    var t=token, done=false, t0=Date.now(), letters=['A','B','C','D'];
+    var who = S.mode==='duo' ? '<div class="lab" style="color:#5b6b63">Vez de '+esc(nm(p))+'</div>' : '';
+    openOv('<div class="modal" role="document" aria-labelledby="q-t">'+who+
+      '<div class="mhead"><div class="mtitle" id="q-t">Pedir '+BETNAME[target]+' · a mão passará a valer '+target+' pontos</div><span class="tag">'+esc(q.assunto)+' · '+q.ano+'º ano</span></div>'+
+      '<div class="timer"><div class="tr"><div class="tf" id="q-bar"></div></div><b id="q-sec">'+QTIME+' s</b></div>'+
+      '<div class="qtext" id="q-text">'+esc(q.texto)+'</div>'+
+      '<div class="opts">'+q.opcoes.map(function(o,i){ return '<button class="opt" data-i="'+i+'"><b>'+letters[i]+'</b><span>'+esc(o)+'</span></button>'; }).join('')+'</div>'+
+      '<div class="fb" id="q-fb" aria-live="polite"></div>'+
+      '<div class="foot">Errou ou o tempo acabou? A aposta não sobe e a mão continua valendo '+plural(H.value)+'.</div></div>');
+    function finish(choice){
+      if(done) return; done=true; stopTimer();
+      if(t!==token) return rej(new Cancel());
+      var ok = choice===q.correta;
+      recordAnswer(q, ok, choice);
+      $$('#ov .opt').forEach(function(b){ b.disabled=true; var i=+b.getAttribute('data-i'); if(i===q.correta) b.classList.add('ok'); else if(i===choice) b.classList.add('no'); });
+      if(ok){
+        $('#q-fb').textContent='Acertou! O pedido de '+BETNAME[target]+' vai para o adversário.';
+        sleep(1100).then(function(){ closeOv(); res(true); }, rej);
+      } else {
+        var chosen = choice>=0 ? 'Você marcou '+esc(q.opcoes[choice])+' (letra '+letters[choice]+').' : 'Você não marcou nenhuma alternativa.';
+        sleep(700).then(function(){
+          openOv('<div class="modal" role="document" aria-labelledby="r-t">'+
+            '<div class="mhead"><div class="mtitle" id="r-t" style="font-size:clamp(20px,3.6vw,26px)">'+(choice>=0?'Quase! ':'O tempo acabou! ')+'A resposta certa é '+esc(q.opcoes[q.correta])+'</div><span class="tag">'+esc(q.assunto)+' · '+q.ano+'º ano</span></div>'+
+            '<p style="font-size:17px;color:#5b6b63">'+chosen+'</p>'+
+            '<div class="sol"><div class="lab">Resolução passo a passo</div><ol>'+q.passos.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ol><div class="dica">Dica: '+esc(q.dica)+'</div></div>'+
+            '<p style="font-size:17px;font-weight:600">O pedido de '+BETNAME[target]+' não foi feito. A mão continua valendo '+plural(H.value)+'.</p>'+
+            '<div class="mbtns"><button class="btn p" id="b-cont">Continuar a partida</button></div></div>');
+          $('#b-cont').onclick=function(){ if(t!==token) return rej(new Cancel()); closeOv(); res(false); };
+        }, rej);
+      }
+    }
+    $$('#ov .opt').forEach(function(b){ b.onclick=function(){ finish(+b.getAttribute('data-i')); }; });
+    timerId=setInterval(function(){
+      if(t!==token){ stopTimer(); return; }
+      var left = QTIME - (Date.now()-t0)/1000;
+      if(left<=0){ finish(-1); return; }
+      var bar=$('#q-bar'), sec=$('#q-sec'); if(!bar) return;
+      bar.style.width=(left/QTIME*100)+'%'; bar.classList.toggle('low', left<6); sec.textContent=Math.ceil(left)+' s';
+    }, 100);
+  });
+}
+
+/* resposta ao pedido de aposta: 'accept' | 'run' | 'raise' */
+function respondModal(to, next, from, allowRaise){
+  return new Promise(function(res, rej){
+    var t=token, hi=NEXT[next];
+    openOv('<div class="modal dark" role="document" aria-labelledby="rp-t"><h2 class="h2" id="rp-t" style="color:var(--gold)">'+esc(nm(from))+' pediu '+BETNAME[next]+'!</h2>'+
+      '<p style="font-size:17px;line-height:1.45">Se você aceitar, a mão passa a valer <b>'+plural(next)+'</b>. Se correr, '+esc(nm(from))+' ganha <b>'+plural(H.value)+'</b>.</p>'+
+      '<div class="stack"><button class="btn p" data-r="accept">Aceitar</button><button class="btn g" data-r="run">Correr</button>'+
+      (hi ? '<button class="btn r" data-r="raise"'+(allowRaise?'':' disabled')+'>Aumentar para '+BETNAME[hi]+' ('+hi+' pontos)</button><p class="sub" style="font-size:13px;text-align:center">'+(allowRaise?'Para aumentar, você precisa acertar uma pergunta.':'Você errou a pergunta: não dá mais para aumentar agora.')+'</p>' : '')+
+      '</div></div>','light');
+    $$('#ov [data-r]').forEach(function(b){ b.onclick=function(){ if(t!==token) return rej(new Cancel()); closeOv(); res(b.getAttribute('data-r')); }; });
+  });
+}
+
+function pauseMenu(){
+  if(paused) return; paused=true;
+  openOv('<div class="modal dark center-t"><h2 class="h2">Partida pausada</h2><div class="stack"><button class="btn p" id="b-resume">Continuar</button><button class="btn g" id="b-quit">Sair para o menu</button></div></div>','solid');
+  $('#b-resume').onclick=function(){ paused=false; closeOv(); };
+  $('#b-quit').onclick=function(){ stopGame(); show('menu'); };
+}
+
+/* ====================================================================
+   COMPUTADOR
+   ==================================================================== */
+function wonCount(p){ var n=0; H.vazas.forEach(function(x){ if(x===p) n++; }); return n; }
+function handStrength(p){
+  var hs=H.cards[p].map(function(c){ return strength(c,H.man); }).sort(function(a,b){ return b-a; });
+  if(!hs.length) return 0;
+  var top=hs[0], second=hs.length>1?hs[1]:hs[0];
+  var s=(top*0.65+second*0.35)/13 + (wonCount(p)-wonCount(1-p))*0.2;
+  var opp=H.table[1-p];
+  if(opp){ s += top<strength(opp,H.man) ? -0.15 : 0.1; }
+  return Math.max(0, Math.min(1, s));
+}
+function chooseCard(p){
+  var L=LEVELS[S.level], hand=H.cards[p], idx=hand.map(function(_,i){ return i; });
+  var str=function(i){ return strength(hand[i],H.man); };
+  if(Math.random()<L.rand) return idx[Math.floor(Math.random()*idx.length)];
+  var opp=H.table[1-p];
+  if(opp){
+    var os=strength(opp,H.man);
+    var win=idx.filter(function(i){ return str(i)>os; }).sort(function(a,b){ return str(a)-str(b); });
+    if(win.length) return win[0];
+    return idx.sort(function(a,b){ return str(a)-str(b); })[0];
+  }
+  var sorted=idx.sort(function(a,b){ return str(b)-str(a); });
+  if(H.vazas.length===0 && sorted.length===3) return sorted[1];
+  return sorted[0];
+}
+function cpuDecide(p){
+  return sleep(800+Math.random()*500).then(function(){
+    var L=LEVELS[S.level], str=handStrength(p);
+    var prob = str>0.72 ? L.aggr*2 : str>0.55 ? L.aggr : 0.03;
+    if(canBet(p) && Math.random()<prob) return {t:'truco'};
+    return {t:'card', i:chooseCard(p)};
+  });
+}
+function cpuRespond(p, next, canRaise){
+  var L=LEVELS[S.level], noise = S.level==='facil' ? (Math.random()-.5)*0.3 : 0;
+  var str=handStrength(p)+noise, need=0.40+0.04*(next/3);
+  if(canRaise && str>0.78 && Math.random()<L.aggr*2) return 'raise';
+  if(str>=need || Math.random()<0.12) return 'accept';
+  return 'run';
+}
+
+/* ====================================================================
+   FLUXO DA PARTIDA
+   ==================================================================== */
+function ask(p, target){
+  var q=pickQuestion();
+  if(isHuman(p)) return questionModal(q, p, target);
+  var ok = Math.random()<LEVELS[S.level].acc;
+  return banner(nm(p)+' vai responder uma pergunta de '+q.assunto+'...', 1100)
+    .then(function(){ return banner(ok ? nm(p)+' acertou a pergunta!' : nm(p)+' errou a pergunta e não pode pedir agora.', 1100); })
+    .then(function(){ return ok; });
+}
+
+function respond(to, next, from){
+  var canRaise = NEXT[next]!==undefined;
+  if(isHuman(to)){
+    return ensureViewer(to).then(function loop(allow){
+      allow = (allow===undefined) ? canRaise : allow;
+      return respondModal(to, next, from, allow).then(function(r){
+        if(r!=='raise') return r;
+        return ask(to, NEXT[next]).then(function(ok){ return ok ? 'raise' : loop(false); });
+      });
+    });
+  }
+  return sleep(700).then(function(){
+    var d=cpuRespond(to, next, canRaise);
+    if(d==='raise') return ask(to, NEXT[next]).then(function(ok){ return ok ? 'raise' : cpuRespond(to, next, false); });
+    return d;
+  });
+}
+
+function betFlow(p){
+  return ask(p, NEXT[H.value]).then(function(ok){
+    if(!ok){ H.blocked[p]=true; return; }
+    var from=p;
+    function round(){
+      var next=NEXT[H.value], to=1-from;
+      var pre = !isHuman(from) ? banner(nm(from)+' pediu '+BETNAME[next]+'!', 1000) : Promise.resolve();
+      return pre.then(function(){ return respond(to, next, from); }).then(function(r){
+        if(r==='run'){
+          H.done=true; H.winner=from; H.pts=H.value; H.reason='run'; H.runner=to;
+          return isHuman(to) ? null : banner(nm(to)+' correu!', 1100);
+        }
+        H.value=next; H.lastRaiser=from; renderGame();
+        if(r==='accept'){
+          H.msg=nm(to)+' aceitou! A mão vale '+plural(next);
+          return (isHuman(to) ? Promise.resolve() : banner(nm(to)+' aceitou! A mão vale '+plural(next), 1100)).then(function(){ renderGame(); });
+        }
+        from=to; return round();
+      });
+    }
+    return round();
+  });
+}
+
+function turn(p){
+  function step(){
+    var actP;
+    if(isHuman(p)){
+      actP = ensureViewer(p).then(function(){
+        H.awaiting=p; H.msg = H.table[1-p] ? 'Sua vez. '+nm(1-p)+' jogou.' : (S.mode==='duo' ? 'Vez de '+nm(p) : 'Sua vez'); renderGame();
+        return waitAct();
+      }).then(function(a){ H.awaiting=-1; return a; });
+    } else {
+      H.msg=nm(p)+' está pensando...'; renderGame();
+      actP = cpuDecide(p);
+    }
+    return actP.then(function(a){
+      if(a.t==='card'){
+        var c=H.cards[p].splice(a.i,1)[0]; H.table[p]=c; H.msg=''; renderGame();
+        return sleep(isHuman(p)?250:500);
+      }
+      if(a.t==='fold'){ H.done=true; H.winner=1-p; H.pts=H.value; H.reason='fold'; H.runner=p; renderGame(); return; }
+      if(a.t==='truco'){ H.msg=''; renderGame(); return betFlow(p).then(function(){ if(H.done) return; return step(); }); }
+    });
+  }
+  return step();
+}
+
+function playVaza(leader){
+  H.table=[null,null]; H.blocked=[false,false]; H.leader=leader; renderGame();
+  return turn(leader).then(function(){ if(H.done) return; return turn(1-leader); }).then(function(){
+    if(H.done) return;
+    var s0=strength(H.table[0],H.man), s1=strength(H.table[1],H.man);
+    var w = s0>s1?0 : s1>s0?1 : -1;
+    H.vazas.push(w);
+    H.msg = w<0 ? 'Empatou!' : nm(w)+' ganhou a vaza';
+    renderGame();
+    return sleep(1300).then(function(){
+      if(w>=0) H.leader=w;
+      var r=handResult(H.vazas, H.mao);
+      if(r!==null){ H.done=true; H.winner=r; H.pts=H.value; H.reason='normal'; }
+    });
+  });
+}
+
+function playHand(){
+  var deck=shuffle(makeDeck());
+  var cards=[deck.splice(0,3), deck.splice(0,3)], vira=deck.pop();
+  H={cards:cards, vira:vira, man:manilhaOf(vira), table:[null,null], vazas:[], value:1, lastRaiser:-1, blocked:[false,false],
+     done:false, winner:-1, pts:1, mao:1-S.dealer, leader:1-S.dealer, awaiting:-1, msg:'', reason:''};
+  S.viewer = S.mode==='cpu' ? 0 : -1;
+  if(S.mode==='duo'){ H.msg='Nova mão. Quem joga primeiro: '+nm(H.mao); }
+  renderGame();
+  var vi=0;
+  function loop(){
+    if(H.done || vi>=3) return Promise.resolve();
+    vi++;
+    return playVaza(H.leader).then(loop);
+  }
+  return sleep(500).then(loop).then(function(){
+    if(H.winner<0) H.winner=H.mao;
+    S.score[H.winner]+=H.pts; H.awaiting=-1;
+    var txt;
+    if(H.reason==='fold') txt=nm(H.runner)+' desistiu da mão. '+nm(H.winner)+' ganha '+plural(H.pts);
+    else if(H.reason==='run') txt=nm(H.runner)+' correu. '+nm(H.winner)+' ganha '+plural(H.pts);
+    else txt=nm(H.winner)+' ganhou a mão! +'+plural(H.pts);
+    S.viewer = S.mode==='cpu' ? 0 : S.viewer;
+    renderGame();
+    return banner(txt, 1900);
+  }).then(function(){ renderGame(); });
+}
+
+function playMatch(){
+  stopGame();
+  S.mode=cfg.mode; S.year=+cfg.year; S.level=cfg.level;
+  var n1=(cfg.n1||'').trim(), n2=(cfg.n2||'').trim();
+  S.names = S.mode==='cpu' ? [n1||'Você','Computador'] : [n1||'Jogador 1', n2||'Jogador 2'];
+  if(S.names[0]===S.names[1]) S.names[1]=S.names[1]+' (2)';
+  S.score=[0,0]; S.used={}; S.match={asked:0, ok:0, topics:{}, wrong:[]}; S.dealer=Math.random()<.5?0:1;
+  show('game');
+  function next(){
+    if(S.score[0]>=12 || S.score[1]>=12) return Promise.resolve();
+    return playHand().then(function(){ S.dealer=1-S.dealer; return next(); });
+  }
+  next().then(finishMatch).catch(function(e){ if(!(e instanceof Cancel)) { console.error(e); } });
+}
+
+/* ====================================================================
+   FIM DE PARTIDA E DESEMPENHO
+   ==================================================================== */
+function qById(id){ for(var i=0;i<BANK.length;i++) if(BANK[i].id===id) return BANK[i]; return null; }
+function finishMatch(){
+  var win = S.score[0]>=12 ? 0 : 1;
+  var st=loadStats();
+  if(S.mode==='cpu'){ st.games++; if(win===0) st.wins++; saveStats(st); }
+  var m=S.match, duo=S.mode==='duo';
+  var title = duo ? esc(nm(win))+' venceu!' : (win===0 ? 'Vitória!' : 'Derrota');
+  var sub = 'Placar final: '+esc(nm(0))+' '+Math.min(12,S.score[0])+' × '+Math.min(12,S.score[1])+' '+esc(nm(1));
+  var lines = Object.keys(m.topics).map(function(k){ return esc(k)+': '+m.topics[k].ok+' de '+m.topics[k].t; }).join('<br>') || 'Nenhuma pergunta nesta partida.';
+  var wrongTopics={}; m.wrong.forEach(function(id){ var q=qById(id); if(q) wrongTopics[q.assunto]=(wrongTopics[q.assunto]||0)+1; });
+  var wk=Object.keys(wrongTopics);
+  var train = m.wrong.length
+    ? '<div style="font-size:21px;font-weight:700;line-height:1.35">Revise '+(m.wrong.length===1?'a questão que você errou':'as '+m.wrong.length+' questões que você errou')+'.</div><p class="sub" style="margin-top:10px">'+wk.map(function(k){ return esc(k)+' ('+wrongTopics[k]+')'; }).join(', ')+'. A resolução fica no painel de desempenho.</p>'
+    : (m.asked ? '<div style="font-size:21px;font-weight:700;line-height:1.35">Você acertou todas as perguntas!</div><p class="sub" style="margin-top:10px">Que tal tentar o próximo ano escolar?</p>'
+               : '<div style="font-size:21px;font-weight:700;line-height:1.35">Dica: peça truco para treinar matemática.</div><p class="sub" style="margin-top:10px">Cada pedido tem uma pergunta do seu ano.</p>');
+  $('#scr-end').innerHTML = '<div class="wrap">'+
+    '<div class="center-t"><h1 class="h1">'+title+'</h1><p class="sub" style="font-size:clamp(17px,3vw,22px);margin-top:8px">'+sub+'</p></div>'+
+    '<div class="endgrid"><div class="panel" style="padding:20px 24px"><div class="lab">'+(duo?'Perguntas respondidas':'Suas perguntas')+'</div>'+
+      '<div style="font-size:44px;font-weight:800;margin-top:6px">'+m.ok+' de '+m.asked+'</div><div class="sub">'+pct(m.ok,m.asked)+'% de acertos</div>'+
+      '<div style="margin-top:12px;font-size:17px;line-height:1.6">'+lines+'</div></div>'+
+    '<div class="panel" style="padding:20px 24px"><div class="lab">Para treinar mais</div><div style="margin-top:10px">'+train+'</div></div></div>'+
+    '<div class="btns"><button class="btn p" data-go="config">Jogar de novo</button><button class="btn s" data-go="stats">Ver desempenho</button><button class="btn g" data-go="menu">Menu inicial</button></div></div>';
+  show('end');
+}
+
+var clearArmed=false;
+function renderStats(){
+  clearArmed=false;
+  var st=loadStats(), topics=Object.keys(st.topics);
+  var rows = topics.map(function(k){ return {k:k, t:st.topics[k].t, ok:st.topics[k].ok, p:pct(st.topics[k].ok, st.topics[k].t)}; }).sort(function(a,b){ return b.p-a.p; });
+  var weak = rows.filter(function(r){ return r.t>=3; }).sort(function(a,b){ return a.p-b.p; })[0];
+  var empty = st.asked===0 && st.games===0;
+  var bars = rows.length ? rows.map(function(r){ return '<div class="bar"><span>'+esc(r.k)+'</span><div class="tr" role="img" aria-label="'+r.p+' por cento de acertos"><div class="fl" style="width:'+r.p+'%"></div></div><b>'+r.p+'% <small>('+r.ok+'/'+r.t+')</small></b></div>'; }).join('')
+    : '<p class="sub">Ainda não há perguntas respondidas. Peça truco numa partida para começar.</p>';
+  var rev = (st.wrong||[]).map(function(w){ return qById(w.id); }).filter(Boolean);
+  var revHtml = rev.length ? '<div class="stack"><div class="lab">Questões para revisar</div>'+rev.map(function(q){
+      var w=st.wrong.filter(function(x){ return x.id===q.id; })[0];
+      return '<details class="rev"><summary>'+esc(q.texto)+' <span class="sub" style="font-size:13px">· '+esc(q.assunto)+' · '+q.ano+'º ano</span></summary>'+
+        '<p class="sub" style="margin-top:8px;font-size:14px">'+(w&&w.chosen?'Você marcou '+esc(w.chosen)+'. ':'')+'Resposta certa: <b style="color:var(--cream)">'+esc(q.opcoes[q.correta])+'</b></p>'+
+        '<ol class="st2">'+q.passos.map(function(s){ return '<li>'+esc(s)+'</li>'; }).join('')+'</ol></details>'; }).join('')+'</div>' : '';
+  $('#scr-stats').innerHTML = '<div class="wrap" style="justify-content:flex-start">'+
+    '<div><h2 class="h2" id="st-h">Meu desempenho</h2><p class="sub" style="margin-top:4px">'+(empty?'Ainda sem dados. Jogue uma partida para ver seu progresso. ':'')+'Salvo só neste navegador, sem cadastro.</p></div>'+
+    '<div class="stats"><div class="panel stat"><div class="v">'+st.games+'</div><div class="l">partidas contra o computador</div></div>'+
+      '<div class="panel stat"><div class="v">'+st.wins+'</div><div class="l">vitórias</div></div>'+
+      '<div class="panel stat"><div class="v">'+(st.asked?pct(st.ok,st.asked)+'%':'–')+'</div><div class="l">acertos nas perguntas</div></div>'+
+      '<div class="panel stat"><div class="v" style="font-size:clamp(20px,3.4vw,28px)">'+(weak?esc(weak.k):'–')+'</div><div class="l">'+(weak?'assunto para treinar mais':'responda 3 perguntas de um assunto')+'</div></div></div>'+
+    '<div class="stack"><div class="lab">Acertos por assunto</div><div class="bars">'+bars+'</div></div>'+revHtml+
+    '<div class="btns"><button class="btn g" id="b-clear">Limpar meus dados</button><button class="btn p" data-go="menu">Voltar ao menu</button></div></div>';
+  $('#b-clear').onclick=function(){
+    if(!clearArmed){ clearArmed=true; this.textContent='Toque de novo para apagar tudo'; return; }
+    lsDel(SKEY); renderStats();
+  };
+}
+
+/* ====================================================================
+   EVENTOS
+   ==================================================================== */
+document.addEventListener('click', function(e){
+  var go = e.target.closest('[data-go]');
+  if(go){ show(go.getAttribute('data-go')); return; }
+  var act = e.target.closest('[data-act]');
+  if(!act || !H) return;
+  var a = act.getAttribute('data-act');
+  if(a==='pause'){ pauseMenu(); return; }
+  var me = S.viewer<0 ? 0 : S.viewer;
+  if(H.awaiting!==me || !waiter) return;
+  if(a==='card') resolveWait({t:'card', i:+act.getAttribute('data-i')});
+  else if(a==='truco' && canBet(me)) resolveWait({t:'truco'});
+  else if(a==='fold') resolveWait({t:'fold'});
+});
+['g-mode','g-year','g-level'].forEach(function(id){
+  $('#'+id).addEventListener('click', function(e){
+    var b=e.target.closest('.pill'); if(!b) return;
+    var key = id==='g-mode'?'mode':id==='g-year'?'year':'level';
+    cfg[key] = key==='year' ? +b.getAttribute('data-v') : b.getAttribute('data-v');
+    saveCfg(); renderConfig();
+  });
+});
+$('#n1').addEventListener('input', function(){ cfg.n1=this.value; saveCfg(); });
+$('#n2').addEventListener('input', function(){ cfg.n2=this.value; saveCfg(); });
+$('#b-start').addEventListener('click', playMatch);
+document.addEventListener('keydown', function(e){
+  if(!H || $('#scr-game').hidden || !waiter || !$('#ov').hidden) return;
+  var me = S.viewer<0 ? 0 : S.viewer;
+  if(H.awaiting!==me) return;
+  if(e.key>='1' && e.key<='3'){ var i=+e.key-1; if(H.cards[me][i]) resolveWait({t:'card', i:i}); }
+  else if((e.key==='t'||e.key==='T') && canBet(me)) resolveWait({t:'truco'});
+});
+
+/* ganchos para testes automáticos */
+window.__tm = {handResult:handResult, strength:strength, manilhaOf:manilhaOf, RANKS:RANKS, BANK:BANK, state:function(){ return {S:S, H:H}; }};
+
+show('menu');
+})();
+</script>
+
+</body>
+</html>
